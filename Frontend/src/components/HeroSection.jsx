@@ -1,5 +1,5 @@
 
-import heroIllustration from "../assets/skillswap-hero-illustration.png";
+import heroIllustration from "../assets/skillswap-hero-illustration (1).png";
 import { useNavigate } from "react-router-dom";
 
 function HeroSection() {
@@ -17,7 +17,7 @@ function HeroSection() {
           {/* Left Content */}
           <div className="col-lg-6 hero-content">
             <div className="hero-badge">
-              🔥 Learn · Share · Grow
+             Learn · Share · Grow
             </div>
 
             <h1 className="hero-title">

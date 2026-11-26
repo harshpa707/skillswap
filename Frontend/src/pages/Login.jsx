@@ -29,12 +29,14 @@ function Login() {
       password: "",
     };
 
+    // Email Validation
     if (!cleanEmail) {
       newErrors.email = "Email is required!";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       newErrors.email = "Please enter a valid email address.";
     }
 
+    // Password Validation
     if (!password) {
       newErrors.password = "Password is required!";
     }
@@ -43,6 +45,8 @@ function Login() {
       setErrors(newErrors);
       return;
     }
+
+    // Get Registered Users
     let users = [];
 
     try {
@@ -56,12 +60,14 @@ function Login() {
       return;
     }
 
+    // Check User Email and Password
     const matchedUser = users.find(
       (user) =>
         user.email?.trim().toLowerCase() === cleanEmail &&
         user.password === password,
     );
 
+    // Invalid Login
     if (!matchedUser) {
       await Swal.fire({
         icon: "error",
@@ -69,15 +75,23 @@ function Login() {
         text: "Invalid email or password.",
         confirmButtonColor: "#ff6900",
       });
+
       return;
     }
 
+    // Save Login Details
     localStorage.setItem("currentUser", JSON.stringify(matchedUser));
+
     localStorage.setItem("isLoggedIn", "true");
+
+    // Update Navbar Immediately
+    window.dispatchEvent(new Event("authChange"));
+
     console.log("Login Status:", localStorage.getItem("isLoggedIn"));
+
     console.log("Current User:", localStorage.getItem("currentUser"));
 
-
+    // Success Message
     await Swal.fire({
       icon: "success",
       title: "Login Successful!",
@@ -86,11 +100,15 @@ function Login() {
       showConfirmButton: false,
     });
 
-    navigate("/dashboard", { replace: true });
+    // Navigate Dashboard
+    navigate("/dashboard", {
+      replace: true,
+    });
   };
 
   return (
     <AuthLayout>
+      {/* Login Tabs */}
       <div className="auth-tabs">
         <Link to="/login" className="active">
           Login
@@ -99,11 +117,13 @@ function Login() {
         <Link to="/signup">Sign Up</Link>
       </div>
 
+      {/* Heading */}
       <div className="auth-heading">
         <h3>Welcome Back! 👋</h3>
         <p>Login to continue your SkillSwap journey</p>
       </div>
 
+      {/* Login Form */}
       <form onSubmit={handleLogin} noValidate>
         {/* Email */}
         <div className="input-group-custom">
@@ -126,6 +146,7 @@ function Login() {
 
         {errors.email && <span className="error-message">{errors.email}</span>}
 
+        {/* Password */}
         <div className="input-group-custom">
           <i className="bi bi-lock"></i>
 
@@ -147,12 +168,15 @@ function Login() {
         {errors.password && (
           <span className="error-message">{errors.password}</span>
         )}
+
+        {/* Submit Button */}
         <button type="submit" className="auth-submit">
           Login
           <i className="bi bi-arrow-right"></i>
         </button>
       </form>
 
+      {/* Footer */}
       <div className="auth-footer">
         Don't have an account? <Link to="/signup">Sign Up</Link>
       </div>

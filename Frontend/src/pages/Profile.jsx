@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import DashboardPageLayout from "../components/DashboardPageLayout";
@@ -14,9 +14,18 @@ function getCurrentUser() {
 
 function Profile() {
   const navigate = useNavigate();
+  const editSectionRef = useRef(null);
 
   const [user, setUser] = useState(() => getCurrentUser());
   const [isEditing, setIsEditing] = useState(false);
+
+  const handleStartEditing = () => {
+    setIsEditing(true);
+    editSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  };
 
   if (!user) {
     return (
@@ -43,6 +52,81 @@ function Profile() {
     }));
   };
 
+  const handleImageChange = (e) => {
+    const input = e.target;
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      input.value = "";
+      Swal.fire("Error", "Please select a valid image.", "error");
+      return;
+    }
+
+    if (file.size > 1.5 * 1024 * 1024) {
+      input.value = "";
+      Swal.fire("Error", "Image size should be less than 1.5 MB.", "error");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      if (reader.error || typeof reader.result !== "string") {
+        input.value = "";
+        Swal.fire("Error", "Unable to read the selected image.", "error");
+        return;
+      }
+
+      setUser((prev) => ({
+        ...prev,
+        profileImage: reader.result,
+      }));
+      input.value = "";
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  const handleCvChange = (e) => {
+    const input = e.target;
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    if (!/\.(pdf|doc|docx)$/i.test(file.name)) {
+      input.value = "";
+      Swal.fire("Error", "Please select a PDF, DOC, or DOCX CV.", "error");
+      return;
+    }
+
+    if (file.size > 1 * 1024 * 1024) {
+      input.value = "";
+      Swal.fire("Error", "CV size should be less than 1 MB.", "error");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      if (reader.error || typeof reader.result !== "string") {
+        input.value = "";
+        Swal.fire("Error", "Unable to read the selected CV.", "error");
+        return;
+      }
+
+      setUser((prev) => ({
+        ...prev,
+        cvData: reader.result,
+        cvFileName: file.name,
+      }));
+      input.value = "";
+    };
+
+    reader.readAsDataURL(file);
+  };
+
   const handleSave = async () => {
     try {
       const cleanName = user.name?.trim();
@@ -65,6 +149,21 @@ function Profile() {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail || "")) {
         Swal.fire("Error", "Please enter a valid email.", "error");
         return;
+      }
+
+      const cleanProjectLink = user.projectLink?.trim() || "";
+
+      if (cleanProjectLink) {
+        try {
+          const projectUrl = new URL(cleanProjectLink);
+
+          if (!["http:", "https:"].includes(projectUrl.protocol)) {
+            throw new Error("Unsupported project link protocol");
+          }
+        } catch {
+          Swal.fire("Error", "Please enter a valid project URL.", "error");
+          return;
+        }
       }
 
       const savedUsers = JSON.parse(
@@ -111,6 +210,10 @@ function Profile() {
         ...user,
         name: cleanName,
         email: cleanEmail,
+        companyName: user.companyName?.trim() || "",
+        experience: user.experience?.trim() || "",
+        projects: user.projects?.trim() || "",
+        projectLink: cleanProjectLink,
       };
 
       savedUsers[userIndex] = {
@@ -192,16 +295,22 @@ function Profile() {
 
             <div className="profile-intro-top">
               <div className="profile-avatar">
-                {user.name
-                  ? user.name.charAt(0).toUpperCase()
-                  : "U"}
+                {user.profileImage ? (
+                  <img
+                    src={user.profileImage}
+                    alt={`${user.name || "User"} profile`}
+                    className="profile-avatar-image"
+                  />
+                ) : (
+                  user.name?.charAt(0).toUpperCase() || "U"
+                )}
               </div>
 
               <div className="profile-intro-actions">
                 {!isEditing && (
                   <button
                     className="profile-edit-btn"
-                    onClick={() => setIsEditing(true)}
+                    onClick={handleStartEditing}
                   >
                     <i className="bi bi-pencil-square"></i>
                     Edit Profile
@@ -299,7 +408,7 @@ function Profile() {
               </div>
 
               {/* Personal Information */}
-              <div className="profile-section-card">
+              <div className="profile-section-card" ref={editSectionRef}>
                 <div className="profile-section-heading">
                   <div>
                     <h3>Personal Information</h3>
@@ -369,6 +478,117 @@ function Profile() {
                         placeholder="Enter location"
                       />
                     </div>
+                  </div>
+
+                  <div className="col-md-6">
+                    <label htmlFor="companyName">Company Name</label>
+                    <div className="profile-input">
+                      <i className="bi bi-building"></i>
+                      <input
+                        id="companyName"
+                        type="text"
+                        name="companyName"
+                        value={user.companyName || ""}
+                        onChange={handleChange}
+                        disabled={!isEditing}
+                        placeholder="Enter your company"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-md-6">
+                    <label htmlFor="experience">Experience</label>
+                    <div className="profile-input">
+                      <i className="bi bi-briefcase"></i>
+                      <input
+                        id="experience"
+                        type="text"
+                        name="experience"
+                        value={user.experience || ""}
+                        onChange={handleChange}
+                        disabled={!isEditing}
+                        placeholder="e.g. 2 years"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-12">
+                    <label htmlFor="profileImage">Profile Image</label>
+                    <div className="profile-input">
+                      <i className="bi bi-image"></i>
+                      <input
+                        id="profileImage"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        disabled={!isEditing}
+                      />
+                    </div>
+
+                    {user.profileImage && (
+                      <img
+                        src={user.profileImage}
+                        alt="Profile Preview"
+                        className="profile-image-preview"
+                      />
+                    )}
+                  </div>
+
+                  <div className="col-12">
+                    <label htmlFor="projects">Projects</label>
+                    <textarea
+                      id="projects"
+                      name="projects"
+                      rows="3"
+                      className="form-control profile-textarea"
+                      value={user.projects || ""}
+                      onChange={handleChange}
+                      disabled={!isEditing}
+                      placeholder="Describe your projects"
+                    />
+                  </div>
+
+                  <div className="col-12">
+                    <label htmlFor="projectLink">Project Link</label>
+                    <div className="profile-input">
+                      <i className="bi bi-link-45deg"></i>
+                      <input
+                        id="projectLink"
+                        type="url"
+                        name="projectLink"
+                        value={user.projectLink || ""}
+                        onChange={handleChange}
+                        disabled={!isEditing}
+                        placeholder="https://example.com/project"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-12">
+                    <label htmlFor="cvUpload">CV Upload</label>
+                    <div className="profile-input">
+                      <i className="bi bi-file-earmark-person"></i>
+                      <input
+                        id="cvUpload"
+                        type="file"
+                        accept=".pdf,.doc,.docx"
+                        onChange={handleCvChange}
+                        disabled={!isEditing}
+                      />
+                    </div>
+                    <small className="profile-field-hint">
+                      PDF, DOC, or DOCX; maximum size 1 MB.
+                    </small>
+                    {user.cvData && (
+                      <a
+                        className="profile-cv-download"
+                        href={user.cvData}
+                        download={user.cvFileName || "resume"}
+                      >
+                        <i className="bi bi-download"></i>
+                        {user.cvFileName || "Download CV"}
+                      </a>
+                    )}
                   </div>
 
                   <div className="col-12">
@@ -463,6 +683,67 @@ function Profile() {
                   <div>
                     <small>Location</small>
                     <strong>{user.location || "Not added"}</strong>
+                  </div>
+                </div>
+
+                <div className="profile-detail-item">
+                  <i className="bi bi-building"></i>
+                  <div>
+                    <small>Company</small>
+                    <strong>{user.companyName || "Not added"}</strong>
+                  </div>
+                </div>
+
+                <div className="profile-detail-item">
+                  <i className="bi bi-briefcase"></i>
+                  <div>
+                    <small>Experience</small>
+                    <strong>{user.experience || "Not added"}</strong>
+                  </div>
+                </div>
+
+                <div className="profile-detail-item">
+                  <i className="bi bi-kanban"></i>
+                  <div>
+                    <small>Projects</small>
+                    <strong>{user.projects || "Not added"}</strong>
+                  </div>
+                </div>
+
+                <div className="profile-detail-item">
+                  <i className="bi bi-link-45deg"></i>
+                  <div>
+                    <small>Project Link</small>
+                    {user.projectLink ? (
+                      <a
+                        className="profile-project-link"
+                        href={user.projectLink}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open project
+                      </a>
+                    ) : (
+                      <strong>Not added</strong>
+                    )}
+                  </div>
+                </div>
+
+                <div className="profile-detail-item">
+                  <i className="bi bi-file-earmark-person"></i>
+                  <div>
+                    <small>CV</small>
+                    {user.cvData ? (
+                      <a
+                        className="profile-cv-download"
+                        href={user.cvData}
+                        download={user.cvFileName || "resume"}
+                      >
+                        Download CV
+                      </a>
+                    ) : (
+                      <strong>Not uploaded</strong>
+                    )}
                   </div>
                 </div>
               </div>

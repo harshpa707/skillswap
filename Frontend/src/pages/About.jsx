@@ -1,13 +1,14 @@
 
 import Navbar_section from "../components/Navbar_section";
 import Footer from "../components/Footer";
+import aboutImage from "../assets/Share Your Skills, Grow Together..jpg";
 
 function About() {
   return (
     <>
       <Navbar_section />
 
-      <section className="container py-5">
+      <section className="container py-5 about-page">
         <div className="row align-items-center g-4">
           <div className="col-md-6">
             <span className="badge bg-warning text-dark mb-3">
@@ -20,21 +21,21 @@ function About() {
             </h1>
 
             <p className="text-secondary mt-3">
-              SkillSwap is a skill-sharing platform where people can teach what
-              they know and learn something new from others.
+              SkillSwap brings learners and teachers together to exchange
+              practical skills, share knowledge, and build confidence.
             </p>
 
             <p className="text-secondary">
-              Our mission is to make learning accessible, collaborative and
-              enjoyable for everyone.
+              Teach what you know, discover what you want to learn, and grow
+              through collaboration with a supportive community.
             </p>
           </div>
 
           <div className="col-md-6">
             <img
-              src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=800"
-              alt="Team learning together"
-              className="img-fluid rounded-4 shadow"
+              src={aboutImage}
+              alt="Learners collaborating and sharing skills in a workshop"
+              className="img-fluid rounded-4 shadow about-image"
             />
           </div>
         </div>
@@ -48,7 +49,7 @@ function About() {
                 <i className="bi bi-people fs-1 text-warning"></i>
                 <h5 className="mt-3">Community</h5>
                 <p className="text-secondary mb-0">
-                  Connect with learners and teachers.
+                  Meet supportive learners and people ready to teach.
                 </p>
               </div>
             </div>
@@ -58,7 +59,7 @@ function About() {
                 <i className="bi bi-lightbulb fs-1 text-warning"></i>
                 <h5 className="mt-3">Learn New Skills</h5>
                 <p className="text-secondary mb-0">
-                  Discover and learn new skills from others.
+                  Explore practical skills at your own pace.
                 </p>
               </div>
             </div>
@@ -68,7 +69,7 @@ function About() {
                 <i className="bi bi-arrow-left-right fs-1 text-warning"></i>
                 <h5 className="mt-3">Skill Exchange</h5>
                 <p className="text-secondary mb-0">
-                  Teach your skills and learn in return.
+                  Share what you know and learn something in return.
                 </p>
               </div>
             </div>

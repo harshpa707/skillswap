@@ -1,96 +1,101 @@
-
-
 function HowItWorks() {
-  return (
-   <section className="how-section" id="how-it-works">
-      <div className="container">
+  const steps = [
+    {
+      number: "01",
+      icon: "bi-person-plus-fill",
+      title: "Join SkillSwap",
+      description:
+        "Create your account and showcase your talents, interests and learning goals.",
+      tag: "Get Started",
+    },
+    {
+      number: "02",
+      icon: "bi-lightbulb-fill",
+      title: "Share Your Skills",
+      description:
+        "Add the skills you can teach and discover what you want to learn from others.",
+      tag: "Share Knowledge",
+    },
+    {
+      number: "03",
+      icon: "bi-people-fill",
+      title: "Find Your Match",
+      description:
+        "Connect with learners who have the skills you need and need the skills you have.",
+      tag: "Build Connections",
+    },
+    {
+      number: "04",
+      icon: "bi-arrow-left-right",
+      title: "Exchange & Grow",
+      description:
+        "Start exchanging knowledge, collaborate and grow together without limits.",
+      tag: "Learn Together",
+    },
+  ];
 
-        {/* Heading */}
+  return (
+    <section className="how-section" id="how-it-works">
+      <div className="container">
+        {/* Section Heading */}
         <div className="how-heading">
           <span className="heading-line"></span>
 
           <div>
+            <span className="how-subtitle">YOUR JOURNEY STARTS HERE</span>
             <h2>How SkillSwap Works?</h2>
-            <p>Simple steps to start your skill exchange journey</p>
+            <p>Learn something new. Share what you know. Grow together.</p>
           </div>
 
           <span className="heading-line"></span>
         </div>
 
-        {/* Steps */}
-        <div className="row align-items-center justify-content-center">
+        {/* Journey Steps */}
+        <div className="row how-steps">
+          {steps.map((step, index) => (
+            <div className="col-lg-3 col-md-6" key={step.number}>
+              <div className="journey-card">
+                {/* Number */}
+                <div className="journey-top">
+                  <span className="journey-number">{step.number}</span>
 
-          {/* Step 1 */}
-          <div className="col-lg-3 col-md-6">
-            <div className="step-card">
-              <span className="step-number">1</span>
+                  {index !== steps.length - 1 && (
+                    <span className="journey-connector">
+                      <i className="bi bi-arrow-right"></i>
+                    </span>
+                  )}
+                </div>
 
-              <div className="step-icon">
-                <i className="bi bi-person-plus-fill"></i>
+                {/* Icon */}
+                <div className="journey-icon">
+                  <i className={`bi ${step.icon}`}></i>
+                </div>
+
+                {/* Content */}
+                <h4>{step.title}</h4>
+
+                <p>{step.description}</p>
+
+                {/* Tag */}
+                <span className="journey-tag">
+                  <i className="bi bi-check-circle-fill"></i>
+                  {step.tag}
+                </span>
               </div>
-
-              <h5>Create Account</h5>
-              <p>Sign up and build your profile.</p>
             </div>
+          ))}
+        </div>
+
+        {/* Bottom Message */}
+        <div className="how-bottom">
+          <div className="how-bottom-icon">
+            <i className="bi bi-stars"></i>
           </div>
 
-          {/* Arrow */}
-          <div className="step-arrow">
-            <i className="bi bi-chevron-right"></i>
+          <div>
+            <h5>Knowledge is better when shared!</h5>
+            <p>Everyone has something to teach and something to learn.</p>
           </div>
-
-          {/* Step 2 */}
-          <div className="col-lg-3 col-md-6">
-            <div className="step-card">
-              <span className="step-number">2</span>
-
-              <div className="step-icon">
-                <i className="bi bi-search"></i>
-              </div>
-
-              <h5>Explore Skills</h5>
-              <p>Find the skills you want to learn.</p>
-            </div>
-          </div>
-
-          {/* Arrow */}
-          <div className="step-arrow">
-            <i className="bi bi-chevron-right"></i>
-          </div>
-
-          {/* Step 3 */}
-          <div className="col-lg-3 col-md-6">
-            <div className="step-card">
-              <span className="step-number">3</span>
-
-              <div className="step-icon">
-                <i className="bi bi-handshake-fill"></i>
-              </div>
-
-              <h5>Connect & Exchange</h5>
-              <p>Request a skill exchange with others.</p>
-            </div>
-          </div>
-
-          {/* Arrow */}
-          <div className="step-arrow">
-            <i className="bi bi-chevron-right"></i>
-          </div>
-
-          {/* Step 4 */}
-          <div className="col-lg-3 col-md-6">
-            <div className="step-card">
-              <span className="step-number">4</span>
-
-              <div className="step-icon">
-                <i className="bi bi-trophy-fill"></i>
-              </div>
-
-              <h5>Learn & Grow</h5>
-              <p>Enhance your skills together.</p>
-            </div>
-          </div>
-
         </div>
       </div>
     </section>
