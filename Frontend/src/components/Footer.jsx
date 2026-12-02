@@ -19,8 +19,6 @@ function Footer() {
 
   return (
     <footer className="site-footer" id="footer">
-      <div className="footer-wave"></div>
-
       <Container>
         <div className="footer-main">
 

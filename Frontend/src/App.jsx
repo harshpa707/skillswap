@@ -5,6 +5,8 @@ import Home from "./pages/Home";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Signup from "./pages/Signup";
+import StudentSignup from "./pages/StudentSignup";
+import TeacherSignup from "./pages/TeacherSignup";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
@@ -41,6 +43,8 @@ function App() {
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/signup" element={<Signup />} />
+      <Route path="/signup/student" element={<StudentSignup />} />
+      <Route path="/signup/teacher" element={<TeacherSignup />} />
       <Route path="/login" element={<Login />} />
 
       {/* Protected Dashboard */}

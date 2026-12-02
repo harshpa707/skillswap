@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Container } from "react-bootstrap";
+import { Link } from "react-router-dom";
 
 function readUsers() {
   try {
@@ -56,7 +57,7 @@ function readUsers() {
   }
 }
 
-function TopExperts() {
+function TopExperts({ studentMode = false, teacherMode = false }) {
   const [showAll, setShowAll] = useState(false);
   const [users, setUsers] = useState(readUsers);
 
@@ -74,6 +75,142 @@ function TopExperts() {
 
   const otherUsers = users.filter((user) => !user.isCurrentUser);
   const visibleUsers = showAll ? otherUsers : otherUsers.slice(0, 4);
+  const teachers = otherUsers.filter(
+    (user) =>
+      typeof user.role === "string" && user.role.toLowerCase() === "teacher"
+  );
+  const visibleTeachers = showAll ? teachers : teachers.slice(0, 4);
+
+  if (studentMode) {
+    return (
+      <section className="experts-section student-teachers" id="experts">
+        <Container>
+          <div className="student-section-heading">
+            <h2>Top Teachers</h2>
+            <Link to="/explore/all">
+              View All <i className="bi bi-arrow-right"></i>
+            </Link>
+          </div>
+
+          {visibleTeachers.length ? (
+            <div className="student-teacher-grid">
+              {visibleTeachers.map((teacher, index) => {
+                const expertise =
+                  teacher.specialization ||
+                  (Array.isArray(teacher.skills)
+                    ? teacher.skills.join(", ")
+                    : teacher.skills) ||
+                  "SkillSwap Teacher";
+
+                return (
+                  <article
+                    className="expert-card"
+                    key={teacher.id || teacher.email || index}
+                  >
+                    {teacher.profileImage ? (
+                      <img
+                        src={teacher.profileImage}
+                        alt=""
+                        className="expert-avatar"
+                      />
+                    ) : (
+                      <div className="expert-avatar student-avatar-placeholder">
+                        <i className="bi bi-person-fill"></i>
+                      </div>
+                    )}
+                    <h3>{teacher.name || "SkillSwap Teacher"}</h3>
+                    <p>{expertise}</p>
+                    <div className="expert-rating">
+                      <i className="bi bi-mortarboard-fill"></i>
+                      <span>Teacher</span>
+                    </div>
+                    <Link className="expert-connect" to="/explore/all">
+                      Explore Skills
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="student-no-teachers">
+              No teachers have joined yet. Check back soon.
+            </p>
+          )}
+        </Container>
+      </section>
+    );
+  }
+
+  if (teacherMode) {
+    const students = otherUsers.filter(
+      (user) =>
+        typeof user.role === "string" && user.role.toLowerCase() === "student"
+    );
+    const visibleStudents = showAll ? students : students.slice(0, 4);
+
+    return (
+      <section className="experts-section student-teachers teacher-students">
+        <Container>
+          <div className="student-section-heading">
+            <h2>Students Looking to Learn</h2>
+            <Link to="/explore/all">
+              View All <i className="bi bi-arrow-right"></i>
+            </Link>
+          </div>
+
+          {visibleStudents.length ? (
+            <div className="student-teacher-grid">
+              {visibleStudents.map((student, index) => {
+                const learningSkills =
+                  typeof student.skills === "string"
+                    ? student.skills.trim() || "Skills to be added"
+                    : Array.isArray(student.skills)
+                      ? student.skills
+                          .filter(
+                            (skill) =>
+                              typeof skill === "string" && skill.trim()
+                          )
+                          .join(", ") || "Skills to be added"
+                      : "Skills to be added";
+
+                return (
+                  <article
+                    className="expert-card"
+                    key={student.id || student.email || index}
+                  >
+                    {student.profileImage ? (
+                      <img
+                        src={student.profileImage}
+                        alt=""
+                        className="expert-avatar"
+                      />
+                    ) : (
+                      <div className="expert-avatar student-avatar-placeholder">
+                        <i className="bi bi-person-fill"></i>
+                      </div>
+                    )}
+                    <h3>{student.name || "SkillSwap Student"}</h3>
+                    <p>Wants to learn: {learningSkills}</p>
+                    <div className="expert-rating">
+                      <i className="bi bi-mortarboard-fill"></i>
+                      <span>Student</span>
+                    </div>
+                    <Link className="expert-connect" to="/explore/all">
+                      Explore Students
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="student-no-teachers">
+              No students have joined yet. Check back soon.
+            </p>
+          )}
+        </Container>
+      </section>
+    );
+  }
 
   const handleConnect = (user) => {
     const userSkills =

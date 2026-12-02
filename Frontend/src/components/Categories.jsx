@@ -1,4 +1,6 @@
-function Categories() {
+import { Link } from "react-router-dom";
+
+function Categories({ studentMode = false }) {
   const categories = [
     {
       name: "Programming",
@@ -43,34 +45,69 @@ function Categories() {
   ];
 
   return (
-    <section className="popular-section container" id="categories">
+    <section
+      className={`popular-section${
+        studentMode ? " student-categories" : " container"
+      }`}
+      id="categories"
+    >
       {/* Heading */}
-      <div className="popular-heading">
-        <span className="heading-line"></span>
-
-        <h2>Popular Categories</h2>
-
-        <span className="heading-line"></span>
-      </div>
+      {studentMode ? (
+        <div className="student-section-heading">
+          <h2>Popular Categories</h2>
+          <Link to="/explore/all">
+            View All <i className="bi bi-arrow-right"></i>
+          </Link>
+        </div>
+      ) : (
+        <div className="popular-heading">
+          <span className="heading-line"></span>
+          <h2>Popular Categories</h2>
+          <span className="heading-line"></span>
+        </div>
+      )}
 
       {/* Subtitle */}
-      <p className="popular-subtitle">
-        Explore skills across various categories
-      </p>
+      {!studentMode && (
+        <p className="popular-subtitle">
+          Explore skills across various categories
+        </p>
+      )}
 
       {/* Category Cards */}
-      <div className="row category-row">
-        {categories.map((item, index) => (
-          <div className="col category-col" key={index}>
-            <div className="category-card">
-              <div className={`category-icon ${item.color}`}>
-                <i className={`bi ${item.icon}`}></i>
-              </div>
+      <div
+        className={studentMode ? "student-category-grid" : "row category-row"}
+      >
+        {categories.map((item) => {
+          const category = item.name.toLowerCase();
 
-              <p>{item.name}</p>
-            </div>
-          </div>
-        ))}
+          return (
+            studentMode ? (
+              <Link
+                className="category-card student-category-card"
+                key={item.name}
+                to={`/explore/${category}`}
+              >
+                <div className={`category-icon ${item.color}`}>
+                  <i className={`bi ${item.icon}`}></i>
+                </div>
+                <p>{item.name}</p>
+              </Link>
+            ) : (
+              <div className="col category-col" key={item.name}>
+                <Link
+                  className="category-card category-card-link"
+                  to={`/explore/${category}`}
+                >
+                  <div className={`category-icon ${item.color}`}>
+                    <i className={`bi ${item.icon}`}></i>
+                  </div>
+                  <p>{item.name}</p>
+                </Link>
+              </div>
+            )
+          );
+        })}
       </div>
     </section>
   );

@@ -47,7 +47,7 @@ function Login() {
     }
 
     // Get Registered Users
-    let users = [];
+    let users;
 
     try {
       users = JSON.parse(localStorage.getItem("users") || "[]");
@@ -92,16 +92,24 @@ function Login() {
     console.log("Current User:", localStorage.getItem("currentUser"));
 
     // Success Message
+    const isStudent =
+      typeof matchedUser.role === "string" &&
+      matchedUser.role.toLowerCase() === "student";
+    const isTeacher =
+      typeof matchedUser.role === "string" &&
+      matchedUser.role.toLowerCase() === "teacher";
+
     await Swal.fire({
       icon: "success",
       title: "Login Successful!",
-      text: "Welcome to SkillSwap Dashboard",
+      text: isStudent || isTeacher
+        ? "Welcome to SkillSwap!"
+        : "Welcome to SkillSwap Dashboard",
       timer: 1500,
       showConfirmButton: false,
     });
 
-    // Navigate Dashboard
-    navigate("/dashboard", {
+    navigate(isStudent || isTeacher ? "/" : "/dashboard", {
       replace: true,
     });
   };

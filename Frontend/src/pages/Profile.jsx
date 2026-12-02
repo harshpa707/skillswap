@@ -12,12 +12,25 @@ function getCurrentUser() {
   }
 }
 
+function isHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol);
+  } catch {
+    return false;
+  }
+}
+
 function Profile() {
   const navigate = useNavigate();
   const editSectionRef = useRef(null);
 
   const [user, setUser] = useState(() => getCurrentUser());
   const [isEditing, setIsEditing] = useState(false);
+  const role =
+    typeof user?.role === "string" ? user.role.toLowerCase() : "";
+  const isStudent = role === "student";
+  const isTeacher = role === "teacher";
 
   const handleStartEditing = () => {
     setIsEditing(true);
@@ -152,18 +165,16 @@ function Profile() {
       }
 
       const cleanProjectLink = user.projectLink?.trim() || "";
+      const cleanLinkedinUrl = user.linkedinUrl?.trim() || "";
 
-      if (cleanProjectLink) {
-        try {
-          const projectUrl = new URL(cleanProjectLink);
+      if (cleanProjectLink && !isHttpUrl(cleanProjectLink)) {
+        Swal.fire("Error", "Please enter a valid project URL.", "error");
+        return;
+      }
 
-          if (!["http:", "https:"].includes(projectUrl.protocol)) {
-            throw new Error("Unsupported project link protocol");
-          }
-        } catch {
-          Swal.fire("Error", "Please enter a valid project URL.", "error");
-          return;
-        }
+      if (cleanLinkedinUrl && !isHttpUrl(cleanLinkedinUrl)) {
+        Swal.fire("Error", "Please enter a valid LinkedIn URL.", "error");
+        return;
       }
 
       const savedUsers = JSON.parse(
@@ -211,9 +222,18 @@ function Profile() {
         name: cleanName,
         email: cleanEmail,
         companyName: user.companyName?.trim() || "",
+        collegeName: user.collegeName?.trim() || "",
+        branch: user.branch?.trim() || "",
+        specialization: user.specialization?.trim() || "",
         experience: user.experience?.trim() || "",
         projects: user.projects?.trim() || "",
+        skills: Array.isArray(user.skills)
+          ? user.skills
+              .filter((skill) => typeof skill === "string")
+              .join(", ")
+          : user.skills?.trim() || "",
         projectLink: cleanProjectLink,
+        linkedinUrl: cleanLinkedinUrl,
       };
 
       savedUsers[userIndex] = {
@@ -268,9 +288,13 @@ function Profile() {
     }
   };
 
-  const skillsList = (user.skills || "")
-    .split(",")
-    .map((skill) => skill.trim())
+  const skillsList = (Array.isArray(user.skills)
+    ? user.skills
+    : typeof user.skills === "string"
+      ? user.skills.split(",")
+      : []
+  )
+    .map((skill) => (typeof skill === "string" ? skill.trim() : ""))
     .filter(Boolean);
 
   return (
@@ -480,21 +504,77 @@ function Profile() {
                     </div>
                   </div>
 
-                  <div className="col-md-6">
-                    <label htmlFor="companyName">Company Name</label>
-                    <div className="profile-input">
-                      <i className="bi bi-building"></i>
-                      <input
-                        id="companyName"
-                        type="text"
-                        name="companyName"
-                        value={user.companyName || ""}
-                        onChange={handleChange}
-                        disabled={!isEditing}
-                        placeholder="Enter your company"
-                      />
+                  {isStudent && (
+                    <div className="col-md-6">
+                      <label htmlFor="specialization">Specialization</label>
+                      <div className="profile-input">
+                        <i className="bi bi-award"></i>
+                        <input
+                          id="specialization"
+                          type="text"
+                          name="specialization"
+                          value={user.specialization || ""}
+                          onChange={handleChange}
+                          disabled={!isEditing}
+                          placeholder="e.g. Web Development"
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {(isStudent || isTeacher) && (
+                    <div className="col-md-6">
+                      <label htmlFor="collegeName">College Name</label>
+                      <div className="profile-input">
+                        <i className="bi bi-mortarboard"></i>
+                        <input
+                          id="collegeName"
+                          type="text"
+                          name="collegeName"
+                          value={user.collegeName || ""}
+                          onChange={handleChange}
+                          disabled={!isEditing}
+                          placeholder="Enter your college"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {isStudent && (
+                    <div className="col-md-6">
+                      <label htmlFor="branch">Branch</label>
+                      <div className="profile-input">
+                        <i className="bi bi-diagram-3"></i>
+                        <input
+                          id="branch"
+                          type="text"
+                          name="branch"
+                          value={user.branch || ""}
+                          onChange={handleChange}
+                          disabled={!isEditing}
+                          placeholder="e.g. Computer Science"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {isTeacher && (
+                    <div className="col-md-6">
+                      <label htmlFor="companyName">Company Name</label>
+                      <div className="profile-input">
+                        <i className="bi bi-building"></i>
+                        <input
+                          id="companyName"
+                          type="text"
+                          name="companyName"
+                          value={user.companyName || ""}
+                          onChange={handleChange}
+                          disabled={!isEditing}
+                          placeholder="Enter your company"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="col-md-6">
                     <label htmlFor="experience">Experience</label>
@@ -565,6 +645,22 @@ function Profile() {
                   </div>
 
                   <div className="col-12">
+                    <label htmlFor="linkedinUrl">LinkedIn URL</label>
+                    <div className="profile-input">
+                      <i className="bi bi-linkedin"></i>
+                      <input
+                        id="linkedinUrl"
+                        type="url"
+                        name="linkedinUrl"
+                        value={user.linkedinUrl || ""}
+                        onChange={handleChange}
+                        disabled={!isEditing}
+                        placeholder="https://www.linkedin.com/in/your-profile"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-12">
                     <label htmlFor="cvUpload">CV Upload</label>
                     <div className="profile-input">
                       <i className="bi bi-file-earmark-person"></i>
@@ -611,7 +707,13 @@ function Profile() {
                       <input
                         type="text"
                         name="skills"
-                        value={user.skills || ""}
+                        value={
+                          Array.isArray(user.skills)
+                            ? user.skills
+                                .filter((skill) => typeof skill === "string")
+                                .join(", ")
+                            : user.skills || ""
+                        }
                         onChange={handleChange}
                         disabled={!isEditing}
                         placeholder="React, JavaScript, Node.js"
@@ -686,13 +788,45 @@ function Profile() {
                   </div>
                 </div>
 
-                <div className="profile-detail-item">
-                  <i className="bi bi-building"></i>
-                  <div>
-                    <small>Company</small>
-                    <strong>{user.companyName || "Not added"}</strong>
+                {isStudent && (
+                  <div className="profile-detail-item">
+                    <i className="bi bi-award"></i>
+                    <div>
+                      <small>Specialization</small>
+                      <strong>{user.specialization || "Not added"}</strong>
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {(isStudent || isTeacher) && (
+                  <div className="profile-detail-item">
+                    <i className="bi bi-mortarboard"></i>
+                    <div>
+                      <small>College</small>
+                      <strong>{user.collegeName || "Not added"}</strong>
+                    </div>
+                  </div>
+                )}
+
+                {isStudent && (
+                  <div className="profile-detail-item">
+                    <i className="bi bi-diagram-3"></i>
+                    <div>
+                      <small>Branch</small>
+                      <strong>{user.branch || "Not added"}</strong>
+                    </div>
+                  </div>
+                )}
+
+                {isTeacher && (
+                  <div className="profile-detail-item">
+                    <i className="bi bi-building"></i>
+                    <div>
+                      <small>Company</small>
+                      <strong>{user.companyName || "Not added"}</strong>
+                    </div>
+                  </div>
+                )}
 
                 <div className="profile-detail-item">
                   <i className="bi bi-briefcase"></i>
@@ -714,7 +848,7 @@ function Profile() {
                   <i className="bi bi-link-45deg"></i>
                   <div>
                     <small>Project Link</small>
-                    {user.projectLink ? (
+                    {user.projectLink && isHttpUrl(user.projectLink) ? (
                       <a
                         className="profile-project-link"
                         href={user.projectLink}
@@ -722,6 +856,25 @@ function Profile() {
                         rel="noreferrer"
                       >
                         Open project
+                      </a>
+                    ) : (
+                      <strong>Not added</strong>
+                    )}
+                  </div>
+                </div>
+
+                <div className="profile-detail-item">
+                  <i className="bi bi-linkedin"></i>
+                  <div>
+                    <small>LinkedIn</small>
+                    {user.linkedinUrl && isHttpUrl(user.linkedinUrl) ? (
+                      <a
+                        className="profile-project-link"
+                        href={user.linkedinUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Open LinkedIn profile
                       </a>
                     ) : (
                       <strong>Not added</strong>

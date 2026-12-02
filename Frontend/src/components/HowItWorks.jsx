@@ -1,4 +1,55 @@
-function HowItWorks() {
+function HowItWorks({ studentMode = false }) {
+  const studentSteps = [
+    {
+      icon: "bi-search",
+      title: "Explore",
+      description: "Find skills to learn.",
+    },
+    {
+      icon: "bi-send-fill",
+      title: "Request",
+      description: "Request a teacher.",
+    },
+    {
+      icon: "bi-play-btn-fill",
+      title: "Learn",
+      description: "Learn and practice.",
+    },
+    {
+      icon: "bi-trophy-fill",
+      title: "Grow",
+      description: "Grow with the community.",
+    },
+  ];
+
+  if (studentMode) {
+    return (
+      <section className="how-section student-how-section" id="how-it-works">
+        <div className="container">
+          <h2>How It Works?</h2>
+          <div className="student-steps-grid">
+            {studentSteps.map((step, index) => (
+              <article className="student-step" key={step.title}>
+                <span className="student-step-icon">
+                  <i className={`bi ${step.icon}`}></i>
+                </span>
+                <div>
+                  <h3>
+                    {index + 1}. {step.title}
+                  </h3>
+                  <p>{step.description}</p>
+                </div>
+                {index < studentSteps.length - 1 && (
+                  <i className="bi bi-arrow-right student-step-arrow"></i>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const steps = [
     {
       number: "01",
