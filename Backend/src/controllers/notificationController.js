@@ -1,12 +1,13 @@
 import Student from "../models/Student.js";
 import Teacher from "../models/Teacher.js";
-import { messaging } from "../config/firebaseAdmin.js";
+import { getFirebaseMessaging } from "../config/firebaseAdmin.js";
+import { sendPushToAccount } from "../utils/pushNotifications.js";
 
 export const saveFCMToken = async (req, res) => {
   try {
     const { fcmToken } = req.body;
 
-    if (!fcmToken || typeof fcmToken !== "string") {
+    if (typeof fcmToken !== "string" || !fcmToken.trim()) {
       return res.status(400).json({
         success: false,
         message: "Valid FCM token is required",
@@ -31,7 +32,7 @@ export const saveFCMToken = async (req, res) => {
     const user = await Model.findByIdAndUpdate(
       id,
       {
-        $addToSet: { fcmTokens: fcmToken },
+        $addToSet: { fcmTokens: fcmToken.trim() },
       },
       {
         new: true,
@@ -60,10 +61,51 @@ export const saveFCMToken = async (req, res) => {
   }
 };
 
+export const removeFCMToken = async (req, res) => {
+  try {
+    const { fcmToken } = req.body || {};
+    if (typeof fcmToken !== "string" || !fcmToken.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid FCM token is required",
+      });
+    }
+
+    const { id, role } = req.user;
+    const Model =
+      role === "student" ? Student : role === "teacher" ? Teacher : null;
+    if (!Model) {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid user role",
+      });
+    }
+
+    await Model.updateOne({ _id: id }, { $pull: { fcmTokens: fcmToken } });
+    return res.status(200).json({
+      success: true,
+      message: "FCM token removed successfully",
+    });
+  } catch (error) {
+    console.error("Remove FCM Token Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to remove FCM token",
+    });
+  }
+};
+
 export const sendTestNotification = async (req, res) => {
   try {
     const { title, body } = req.body;
     const { id, role } = req.user;
+    const messaging = getFirebaseMessaging();
+    if (!messaging) {
+      return res.status(503).json({
+        success: false,
+        message: "Firebase Admin credentials are not configured",
+      });
+    }
 
     let Model;
 
@@ -87,12 +129,10 @@ export const sendTestNotification = async (req, res) => {
       });
     }
 
-    const response = await messaging.sendEachForMulticast({
-      tokens: user.fcmTokens,
-      notification: {
-        title: title || "SkillSwap Notification",
-        body: body || "You have a new notification!",
-      },
+    const response = await sendPushToAccount(user, {
+      title: title || "SkillSwap Notification",
+      body: body || "You have a new notification!",
+      url: "/dashboard",
     });
 
     return res.status(200).json({
@@ -107,7 +147,6 @@ export const sendTestNotification = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to send notification",
-      error: error.message,
     });
   }
 };

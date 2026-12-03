@@ -3,6 +3,10 @@ import Swal from "sweetalert2";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+import {
+  disableNotifications,
+  enableNotifications,
+} from "../services/notificationService";
 
 function Settings() {
   const { user, setUser } = useAuth();
@@ -17,11 +21,32 @@ function Settings() {
   const saveSettings = async () => {
     setSaving(true);
     try {
+      if (notifications) {
+        await enableNotifications();
+      }
+
       const { data } = await api.patch("/users/me/settings", {
         notifications,
         emailUpdates,
       });
       setUser(data.user);
+
+      if (!notifications) {
+        try {
+          await disableNotifications();
+        } catch (error) {
+          console.error("Unable to remove this device's push token:", error);
+          await Swal.fire({
+            icon: "warning",
+            title: "Settings Saved",
+            text:
+              "Push notifications are off, but this device token could not be removed.",
+            confirmButtonColor: "#ff6900",
+          });
+          return;
+        }
+      }
+
       await Swal.fire({
         icon: "success",
         title: "Settings Saved!",
@@ -51,7 +76,7 @@ function Settings() {
         <div className="d-flex justify-content-between align-items-center border-bottom py-3">
           <div>
             <h6>Push Notifications</h6>
-            <small>Receive notifications about skill requests.</small>
+            <small>Receive push alerts for requests and messages.</small>
           </div>
 
           <input
@@ -60,6 +85,11 @@ function Settings() {
             onChange={(e) => setNotifications(e.target.checked)}
           />
         </div>
+
+        <p className="text-muted small mt-3">
+          Push notifications require browser permission and a secure connection
+          (HTTPS or localhost).
+        </p>
 
         <div className="d-flex justify-content-between align-items-center border-bottom py-3">
           <div>

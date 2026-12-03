@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import SkillMessage from "../models/SkillMessage.js";
 import SkillRequest from "../models/SkillRequest.js";
 import { findAccount, normalizeRole } from "../utils/accounts.js";
+import { notifyUser } from "../utils/pushNotifications.js";
 
 function toIdentity(account) {
   return {
@@ -120,6 +121,14 @@ export const createMessage = async (req, res) => {
       toId: recipientId,
       toRole,
       text: cleanText,
+    });
+
+    await notifyUser({
+      id: recipientId,
+      role: toRole,
+      title: "New SkillSwap message",
+      body: `${req.user.name || "A SkillSwap member"} sent you a message.`,
+      url: "/messages",
     });
 
     return res.status(201).json({

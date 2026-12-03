@@ -4,15 +4,29 @@ import HowItWorks from "../components/HowItWorks";
 import Categories from "../components/Categories";
 import TopExperts from "../components/TopExperts";
 import Footer from "../components/Footer";
-import {enableNotifications  } from "../services/notificationService";
-function StudentHome() {
-    const handleEnableNotifications = async () => {
-    const token = await enableNotifications();
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
+import { enableNotifications } from "../services/notificationService";
 
-    if (token) {
+function StudentHome() {
+  const { user, setUser } = useAuth();
+
+  const handleEnableNotifications = async () => {
+    try {
+      await enableNotifications();
+      const { data } = await api.patch("/users/me/settings", {
+        notifications: true,
+        emailUpdates: user.settings?.emailUpdates ?? false,
+      });
+      setUser(data.user);
       alert("Notification enabled successfully!");
-    } else {
-      alert("Unable to enable notifications");
+    } catch (error) {
+      console.error("Unable to enable push notifications:", error);
+      alert(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to enable notifications"
+      );
     }
   };
   return (

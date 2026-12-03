@@ -7,11 +7,14 @@ const firebaseConfig = {
   privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
 };
 
-const app =
-  getApps().length === 0
-    ? initializeApp({
-        credential: cert(firebaseConfig),
-      })
-    : getApps()[0];
+const isConfigured = Object.values(firebaseConfig).every(
+  (value) => typeof value === "string" && value.trim() && !value.startsWith("your-")
+);
 
-export const messaging = getMessaging(app);
+const app = isConfigured
+  ? getApps().find((existingApp) => existingApp.name === "[DEFAULT]") ||
+    initializeApp({ credential: cert(firebaseConfig) })
+  : null;
+
+export const getFirebaseMessaging = () =>
+  app ? getMessaging(app) : null;

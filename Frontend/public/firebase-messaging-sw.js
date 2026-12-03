@@ -1,39 +1,33 @@
 
+/* global importScripts, firebase, clients */
+
 importScripts(
-  "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"
 );
 
 importScripts(
-  "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging-compat.js"
 );
 
-firebase.initializeApp({
-  apiKey: "AIzaSyDNcilfOsN0nyPqiGX8b7l93C6dwETqx5U",
-  authDomain: "testing-54503.firebaseapp.com",
-  projectId: "testing-54503",
-  storageBucket: "testing-54503.firebasestorage.app",
-  messagingSenderId: "1087310322743",
-  appId: "1:1087310322743:web:817f75ae27fcaa31b073b2",
-});
+const config = Object.fromEntries(new URL(self.location.href).searchParams);
+if (
+  !config.apiKey ||
+  !config.projectId ||
+  !config.messagingSenderId ||
+  !config.appId
+) {
+  throw new Error("Firebase web configuration is missing.");
+}
 
-
-
+firebase.initializeApp(config);
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  console.log("Background notification:", payload);
-
-  // FCM notification payloads are automatically displayed
-  // by the browser when the app is in the background.
   if (!payload.notification) {
-    const title = payload.data?.title || "SkillSwap";
-
-    self.registration.showNotification(title, {
+    self.registration.showNotification(payload.data?.title || "SkillSwap", {
       body: payload.data?.body || "You have a new notification",
-      icon: "/favicon.ico",
-      data: {
-        url: payload.data?.url || "/dashboard",
-      },
+      icon: "/favicon.svg",
+      data: { url: payload.data?.url || "/dashboard" },
     });
   }
 });
@@ -41,7 +35,24 @@ messaging.onBackgroundMessage((payload) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const url = event.notification.data?.url || "/dashboard";
+  const target = new URL(
+    event.notification.data?.url || "/dashboard",
+    self.location.origin
+  );
+  if (target.origin !== self.location.origin) return;
 
-  event.waitUntil(clients.openWindow(url));
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(
+      (windowClients) => {
+        const client = windowClients.find(
+          (windowClient) => new URL(windowClient.url).origin === target.origin
+        );
+        if (client) {
+          client.navigate(target.href);
+          return client.focus();
+        }
+        return clients.openWindow(target.href);
+      }
+    )
+  );
 });

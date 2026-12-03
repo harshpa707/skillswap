@@ -33,6 +33,7 @@ export function serializeAccount(account, { includePrivate = true } = {}) {
     cvData,
     cvFileName,
     settings,
+    fcmTokens,
     ...fields
   } = account.toObject({ flattenMaps: true });
 

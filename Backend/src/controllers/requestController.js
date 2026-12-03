@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import SkillRequest from "../models/SkillRequest.js";
 import { findAccount, normalizeRole } from "../utils/accounts.js";
+import { notifyUser } from "../utils/pushNotifications.js";
 
 function toIdentity(account) {
   return {
@@ -116,6 +117,14 @@ export const createRequest = async (req, res) => {
       skill: cleanSkill,
     });
 
+    await notifyUser({
+      id: recipientId,
+      role: toRole,
+      title: "New skill request",
+      body: `${req.user.name || "A SkillSwap member"} requested ${cleanSkill}.`,
+      url: "/requests",
+    });
+
     return res.status(201).json({
       success: true,
       request: await serializeRequest(request),
@@ -173,6 +182,14 @@ export const updateRequest = async (req, res) => {
 
     request.status = status;
     await request.save();
+
+    await notifyUser({
+      id: request.fromId,
+      role: request.fromRole,
+      title: "Skill request accepted",
+      body: `Your request for ${request.skill} was accepted.`,
+      url: "/requests",
+    });
 
     return res.status(200).json({
       success: true,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../services/api";
 import { AuthContext } from "./authContext";
+import { listenForNotifications } from "../services/notificationService";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -57,6 +58,45 @@ export function AuthProvider({ children }) {
         console.error("Unable to initialize authentication:", error);
       });
   }, [refreshUser]);
+
+  useEffect(() => {
+    if (!user || user.settings?.notifications === false) return undefined;
+
+    let unsubscribe;
+    let ignore = false;
+    listenForNotifications((payload) => {
+      if (!("Notification" in window) || Notification.permission !== "granted") {
+        return;
+      }
+
+      const notification = new Notification(
+        payload.notification?.title || "SkillSwap",
+        {
+          body: payload.notification?.body || "You have a new notification.",
+          icon: "/favicon.svg",
+        }
+      );
+      notification.onclick = () => {
+        const url = payload.data?.url || "/dashboard";
+        if (url.startsWith("/") && !url.startsWith("//")) {
+          window.location.assign(url);
+        }
+        notification.close();
+      };
+    })
+      .then((stopListening) => {
+        if (ignore) stopListening();
+        else unsubscribe = stopListening;
+      })
+      .catch((error) => {
+        console.error("Unable to listen for push notifications:", error);
+      });
+
+    return () => {
+      ignore = true;
+      unsubscribe?.();
+    };
+  }, [user]);
 
   return (
     <AuthContext.Provider
