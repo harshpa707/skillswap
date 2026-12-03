@@ -1,13 +1,18 @@
+
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import Swal from "sweetalert2";
+import api from "../services/api";
+import { useAuth } from "../auth/useAuth";
 
 function Login() {
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const [errors, setErrors] = useState({
     email: "",
@@ -35,8 +40,6 @@ function Login() {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       newErrors.email = "Please enter a valid email address.";
     }
-
-    // Password Validation
     if (!password) {
       newErrors.password = "Password is required!";
     }
@@ -46,72 +49,48 @@ function Login() {
       return;
     }
 
-    // Get Registered Users
-    let users;
-
     try {
-      users = JSON.parse(localStorage.getItem("users") || "[]");
+      setLoading(true);
 
-      if (!Array.isArray(users)) {
-        users = [];
+      await api.post("/auth/login", {
+        email: cleanEmail,
+        password,
+      });
+      const user = await refreshUser();
+      if (!user) {
+        throw new Error("Login succeeded but the account could not be loaded.");
       }
-    } catch {
-      Swal.fire("Error", "Unable to read registered users.", "error");
-      return;
-    }
 
-    // Check User Email and Password
-    const matchedUser = users.find(
-      (user) =>
-        user.email?.trim().toLowerCase() === cleanEmail &&
-        user.password === password,
-    );
-
-    // Invalid Login
-    if (!matchedUser) {
       await Swal.fire({
+        icon: "success",
+        title: "Login Successful!",
+        text: "Welcome to SkillSwap!",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+
+      // Redirect
+      if (["student", "teacher"].includes(user.role?.toLowerCase())) {
+        navigate("/", { replace: true });
+      } else {
+        navigate("/dashboard", { replace: true });
+      }
+    } catch (error) {
+      console.error("Unable to log in:", error);
+
+      Swal.fire({
         icon: "error",
-        title: "Login Failed!",
-        text: "Invalid email or password.",
+        title: "Server Error!",
+        text:
+          error.response?.data?.message ||
+          error.message ||
+          "Unable to connect to server. Please try again.",
         confirmButtonColor: "#ff6900",
       });
 
-      return;
+    } finally {
+      setLoading(false);
     }
-
-    // Save Login Details
-    localStorage.setItem("currentUser", JSON.stringify(matchedUser));
-
-    localStorage.setItem("isLoggedIn", "true");
-
-    // Update Navbar Immediately
-    window.dispatchEvent(new Event("authChange"));
-
-    console.log("Login Status:", localStorage.getItem("isLoggedIn"));
-
-    console.log("Current User:", localStorage.getItem("currentUser"));
-
-    // Success Message
-    const isStudent =
-      typeof matchedUser.role === "string" &&
-      matchedUser.role.toLowerCase() === "student";
-    const isTeacher =
-      typeof matchedUser.role === "string" &&
-      matchedUser.role.toLowerCase() === "teacher";
-
-    await Swal.fire({
-      icon: "success",
-      title: "Login Successful!",
-      text: isStudent || isTeacher
-        ? "Welcome to SkillSwap!"
-        : "Welcome to SkillSwap Dashboard",
-      timer: 1500,
-      showConfirmButton: false,
-    });
-
-    navigate(isStudent || isTeacher ? "/" : "/dashboard", {
-      replace: true,
-    });
   };
 
   return (
@@ -133,6 +112,7 @@ function Login() {
 
       {/* Login Form */}
       <form onSubmit={handleLogin} noValidate>
+
         {/* Email */}
         <div className="input-group-custom">
           <i className="bi bi-envelope"></i>
@@ -152,7 +132,11 @@ function Login() {
           />
         </div>
 
-        {errors.email && <span className="error-message">{errors.email}</span>}
+        {errors.email && (
+          <span className="error-message">
+            {errors.email}
+          </span>
+        )}
 
         {/* Password */}
         <div className="input-group-custom">
@@ -174,20 +158,26 @@ function Login() {
         </div>
 
         {errors.password && (
-          <span className="error-message">{errors.password}</span>
+          <span className="error-message">
+            {errors.password}
+          </span>
         )}
-
-        {/* Submit Button */}
-        <button type="submit" className="auth-submit">
-          Login
-          <i className="bi bi-arrow-right"></i>
+        <button
+          type="submit"
+          className="auth-submit"
+          disabled={loading}
+        >
+          {loading ? "Logging in..." : "Login"}
+          {!loading && <i className="bi bi-arrow-right"></i>}
         </button>
+
       </form>
 
       {/* Footer */}
       <div className="auth-footer">
         Don't have an account? <Link to="/signup">Sign Up</Link>
       </div>
+
     </AuthLayout>
   );
 }

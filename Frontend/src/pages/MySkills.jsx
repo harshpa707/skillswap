@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
-import {
-  matchesRequestAccount,
-  readCurrentUser,
-} from "../utils/skillRequests";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 
 function getSkillNames(user) {
   if (Array.isArray(user?.skills)) {
@@ -27,24 +25,12 @@ function getSkillLevels(user) {
 }
 
 function MySkills() {
-  const [user, setUser] = useState(readCurrentUser);
+  const { user, setUser } = useAuth();
   const [isAddingSkill, setIsAddingSkill] = useState(false);
   const [skillName, setSkillName] = useState("");
   const [skillLevel, setSkillLevel] = useState("Beginner");
   const [feedback, setFeedback] = useState("");
   const [feedbackType, setFeedbackType] = useState("success");
-
-  useEffect(() => {
-    const refreshUser = () => setUser(readCurrentUser());
-
-    window.addEventListener("authChange", refreshUser);
-    window.addEventListener("storage", refreshUser);
-
-    return () => {
-      window.removeEventListener("authChange", refreshUser);
-      window.removeEventListener("storage", refreshUser);
-    };
-  }, []);
 
   const skills = useMemo(() => {
     const levels = getSkillLevels(user);
@@ -55,29 +41,13 @@ function MySkills() {
     }));
   }, [user]);
 
-  const saveUserSkills = (updatedUser) => {
-    const savedUsers = JSON.parse(localStorage.getItem("users") || "[]");
-
-    if (!Array.isArray(savedUsers)) {
-      throw new TypeError("Saved users must be an array.");
-    }
-
-    const userIndex = savedUsers.findIndex((savedUser) =>
-      matchesRequestAccount(savedUser, updatedUser)
-    );
-
-    if (userIndex === -1) {
-      throw new Error("Your saved account was not found. Please log in again.");
-    }
-
-    savedUsers[userIndex] = { ...savedUsers[userIndex], ...updatedUser };
-    localStorage.setItem("users", JSON.stringify(savedUsers));
-    localStorage.setItem("currentUser", JSON.stringify(updatedUser));
-    setUser(updatedUser);
-    window.dispatchEvent(new Event("authChange"));
+  const saveUserSkills = async (skills, skillLevels) => {
+    const { data } = await api.patch("/users/me", { skills, skillLevels });
+    setUser(data.user);
+    return data.user;
   };
 
-  const handleAddSkill = (event) => {
+  const handleAddSkill = async (event) => {
     event.preventDefault();
     const cleanName = skillName.trim();
 
@@ -97,11 +67,10 @@ function MySkills() {
       const levels = { ...getSkillLevels(user) };
       levels[cleanName.toLowerCase()] = skillLevel;
 
-      saveUserSkills({
-        ...user,
-        skills: [...getSkillNames(user), cleanName].join(", "),
-        skillLevels: levels,
-      });
+      await saveUserSkills(
+        [...getSkillNames(user), cleanName].join(", "),
+        levels
+      );
       setSkillName("");
       setSkillLevel("Beginner");
       setIsAddingSkill(false);
@@ -114,18 +83,17 @@ function MySkills() {
     }
   };
 
-  const handleDeleteSkill = (name) => {
+  const handleDeleteSkill = async (name) => {
     try {
       const levels = { ...getSkillLevels(user) };
       delete levels[name.toLowerCase()];
 
-      saveUserSkills({
-        ...user,
-        skills: getSkillNames(user)
+      await saveUserSkills(
+        getSkillNames(user)
           .filter((skill) => skill.toLowerCase() !== name.toLowerCase())
           .join(", "),
-        skillLevels: levels,
-      });
+        levels
+      );
       setFeedback("Skill removed.");
       setFeedbackType("success");
     } catch (error) {

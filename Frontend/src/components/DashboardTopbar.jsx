@@ -1,37 +1,40 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { RiMessage2Line } from "react-icons/ri";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 import {
   getPendingReceivedRequests,
   matchesRequestAccount,
-  readCurrentUser,
-  readSkillRequests,
 } from "../utils/skillRequests";
-import { readSkillMessages } from "../utils/skillMessages";
 
 function DashboardTopbar() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState(readCurrentUser);
-  const [requests, setRequests] = useState(readSkillRequests);
-  const [messages, setMessages] = useState(readSkillMessages);
+  const { user: currentUser } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [dataError, setDataError] = useState("");
 
   useEffect(() => {
-    const refreshData = () => {
-      setCurrentUser(readCurrentUser());
-      setRequests(readSkillRequests());
-      setMessages(readSkillMessages());
-    };
-
-    window.addEventListener("storage", refreshData);
-    window.addEventListener("authChange", refreshData);
-    window.addEventListener("skillRequestsChange", refreshData);
-    window.addEventListener("skillMessagesChange", refreshData);
+    let ignore = false;
+    Promise.all([api.get("/requests"), api.get("/messages")])
+      .then(([requestsResponse, messagesResponse]) => {
+        if (ignore) return;
+        setRequests(requestsResponse.data.requests);
+        setMessages(messagesResponse.data.messages);
+      })
+      .catch((error) => {
+        console.error("Unable to load dashboard notifications:", error);
+        if (!ignore) {
+          setDataError(
+            error.response?.data?.message ||
+              "Unable to load dashboard notifications."
+          );
+        }
+      });
 
     return () => {
-      window.removeEventListener("storage", refreshData);
-      window.removeEventListener("authChange", refreshData);
-      window.removeEventListener("skillRequestsChange", refreshData);
-      window.removeEventListener("skillMessagesChange", refreshData);
+      ignore = true;
     };
   }, []);
 
@@ -124,7 +127,9 @@ function DashboardTopbar() {
                 <span>{notificationItems.length}</span>
               </div>
 
-              {notificationItems.length > 0 ? (
+              {dataError ? (
+                <p className="notification-empty" role="alert">{dataError}</p>
+              ) : notificationItems.length > 0 ? (
                 notificationItems.map((notification) => (
                   <Link
                     key={notification.id}

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 import {
   getAcceptedConnections,
   getPendingReceivedRequests,
-  readCurrentUser,
-  readSkillRequests,
 } from "../utils/skillRequests";
 
 function getSkills(user) {
@@ -20,23 +20,31 @@ function getSkills(user) {
 }
 
 function TeacherDashboardPreview() {
-  const [teacher, setTeacher] = useState(readCurrentUser);
-  const [requests, setRequests] = useState(readSkillRequests);
+  const { user: teacher } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const refreshData = () => {
-      setTeacher(readCurrentUser());
-      setRequests(readSkillRequests());
-    };
-
-    window.addEventListener("storage", refreshData);
-    window.addEventListener("authChange", refreshData);
-    window.addEventListener("skillRequestsChange", refreshData);
+    let ignore = false;
+    api.get("/requests")
+      .then(({ data }) => {
+        if (!ignore) {
+          setRequests(data.requests);
+          setError("");
+        }
+      })
+      .catch((error) => {
+        console.error("Unable to load teacher requests:", error);
+        if (!ignore) {
+          setError(
+            error.response?.data?.message ||
+              "Unable to load teacher requests."
+          );
+        }
+      });
 
     return () => {
-      window.removeEventListener("storage", refreshData);
-      window.removeEventListener("authChange", refreshData);
-      window.removeEventListener("skillRequestsChange", refreshData);
+      ignore = true;
     };
   }, []);
 
@@ -88,6 +96,7 @@ function TeacherDashboardPreview() {
       </div>
 
       <div className="teacher-preview-window">
+        {error && <p className="alert alert-danger" role="alert">{error}</p>}
         <nav className="teacher-preview-sidebar" aria-label="Teacher dashboard">
           <Link className="active" to="/dashboard">
             <i className="bi bi-grid"></i>

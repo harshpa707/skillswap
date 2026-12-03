@@ -1,32 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import {
-  deleteSkillRequest,
   getPendingReceivedRequests,
   matchesRequestAccount,
-  readCurrentUser,
-  readSkillRequests,
-  updateSkillRequestStatus,
 } from "../utils/skillRequests";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 
 function Requests() {
-  const [requests, setRequests] = useState(readSkillRequests);
-  const [currentUser, setCurrentUser] = useState(readCurrentUser);
+  const { user: currentUser } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const refreshRequests = () => {
-      setRequests(readSkillRequests());
-      setCurrentUser(readCurrentUser());
-    };
-
-    window.addEventListener("storage", refreshRequests);
-    window.addEventListener("authChange", refreshRequests);
-    window.addEventListener("skillRequestsChange", refreshRequests);
+    let ignore = false;
+    api.get("/requests")
+      .then(({ data }) => {
+        if (!ignore) setRequests(data.requests);
+      })
+      .catch((requestError) => {
+        console.error("Unable to load skill requests:", requestError);
+        if (!ignore) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load your requests."
+          );
+        }
+      });
 
     return () => {
-      window.removeEventListener("storage", refreshRequests);
-      window.removeEventListener("authChange", refreshRequests);
-      window.removeEventListener("skillRequestsChange", refreshRequests);
+      ignore = true;
     };
   }, []);
 
@@ -45,20 +48,24 @@ function Requests() {
     [currentUser, requests]
   );
 
-  const updateRequest = (id, status) => {
+  const updateRequest = async (id, status) => {
     try {
-      setRequests(updateSkillRequestStatus(id, status));
-      window.dispatchEvent(new Event("skillRequestsChange"));
+      const { data } = await api.patch(`/requests/${id}`, { status });
+      setRequests((current) =>
+        current.map((request) =>
+          request.id === id ? data.request : request
+        )
+      );
     } catch (error) {
       console.error("Unable to update skill request:", error);
       alert("The request status could not be updated. Please try again.");
     }
   };
 
-  const removeRequest = (id) => {
+  const removeRequest = async (id) => {
     try {
-      setRequests(deleteSkillRequest(id));
-      window.dispatchEvent(new Event("skillRequestsChange"));
+      await api.delete(`/requests/${id}`);
+      setRequests((current) => current.filter((request) => request.id !== id));
     } catch (error) {
       console.error("Unable to delete skill request:", error);
       alert("The request could not be deleted. Please try again.");
@@ -68,6 +75,7 @@ function Requests() {
   return (
     <DashboardPageLayout title="Requests">
       <section className="dashboard-panel">
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="panel-header">
           <h5>Received Requests</h5>
           <span>{receivedRequests.length} Requests</span>
@@ -130,14 +138,6 @@ function Requests() {
                 </p>
               </div>
               <div className="d-flex gap-2">
-                {request.status === "Pending" && (
-                  <button
-                    className="btn btn-success btn-sm"
-                    onClick={() => updateRequest(request.id, "Accepted")}
-                  >
-                    Accept
-                  </button>
-                )}
                 <button
                   className="btn btn-outline-danger btn-sm"
                   onClick={() => removeRequest(request.id)}

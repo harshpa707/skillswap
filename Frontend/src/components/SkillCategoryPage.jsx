@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Navbar_section from "./Navbar_section";
+import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
+import { matchesRequestAccount } from "../utils/skillRequests";
 
 const categoryKeywords = {
   programming: [
@@ -28,53 +33,6 @@ const categoryKeywords = {
     "web design",
   ],
 };
-
-function readLocalUsers() {
-  try {
-    const savedUsers = JSON.parse(localStorage.getItem("users") || "[]");
-    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "null");
-    const users = Array.isArray(savedUsers)
-      ? savedUsers.filter(
-          (user) =>
-            user && typeof user === "object" && !Array.isArray(user)
-        )
-      : [];
-
-    if (
-      currentUser &&
-      typeof currentUser === "object" &&
-      !Array.isArray(currentUser)
-    ) {
-      const currentEmail =
-        typeof currentUser.email === "string"
-          ? currentUser.email.trim().toLowerCase()
-          : "";
-      const currentIndex = users.findIndex((user) => {
-        const sameId =
-          currentUser.id != null &&
-          user.id != null &&
-          user.id === currentUser.id;
-        const userEmail =
-          typeof user.email === "string"
-            ? user.email.trim().toLowerCase()
-            : "";
-
-        return sameId || Boolean(currentEmail && currentEmail === userEmail);
-      });
-
-      if (currentIndex === -1) {
-        users.push(currentUser);
-      } else {
-        users[currentIndex] = { ...users[currentIndex], ...currentUser };
-      }
-    }
-
-    return users;
-  } catch (error) {
-    console.error("Unable to load saved skill profiles:", error);
-    return [];
-  }
-}
 
 function getUserSkills(user) {
   if (Array.isArray(user.skills)) {
@@ -114,18 +72,30 @@ function SkillCategoryPage({
   searchPlaceholder,
   color,
 }) {
-  const [users, setUsers] = useState(readLocalUsers);
+  const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const { user: currentUser } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    const refreshUsers = () => setUsers(readLocalUsers());
-
-    window.addEventListener("storage", refreshUsers);
-    window.addEventListener("authChange", refreshUsers);
+    let ignore = false;
+    api.get("/users")
+      .then(({ data }) => {
+        if (!ignore) setUsers(data.users);
+      })
+      .catch((requestError) => {
+        console.error("Unable to load skill profiles:", requestError);
+        if (!ignore) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load skill profiles."
+          );
+        }
+      });
 
     return () => {
-      window.removeEventListener("storage", refreshUsers);
-      window.removeEventListener("authChange", refreshUsers);
+      ignore = true;
     };
   }, []);
 
@@ -133,6 +103,8 @@ function SkillCategoryPage({
     const keyword = search.trim().toLowerCase();
 
     return users.flatMap((user, userIndex) => {
+      if (matchesRequestAccount(user, currentUser)) return [];
+
       const categorySkills = getUserSkills(user).filter((skill) =>
         matchesCategory(skill, user, category)
       );
@@ -156,6 +128,8 @@ function SkillCategoryPage({
           title: categorySkills[0],
           mentor,
           role: user.role || "Member",
+          recipientId: user.id,
+          recipientRole: user.role,
           description:
             typeof user.bio === "string" && user.bio.trim()
               ? user.bio
@@ -164,12 +138,34 @@ function SkillCategoryPage({
         },
       ];
     });
-  }, [category, search, users]);
+  }, [category, currentUser, search, users]);
 
-  const sendRequest = (skill) => {
-    alert(
-      `Connection request sent to ${skill.mentor} for ${skill.title}!`
-    );
+  const sendRequest = async (skill) => {
+    if (!currentUser) {
+      navigate("/login");
+      return;
+    }
+
+    try {
+      await api.post("/requests", {
+        recipientId: skill.recipientId,
+        recipientRole: skill.recipientRole,
+        skill: skill.title,
+      });
+      await Swal.fire(
+        "Request sent",
+        `Your request for ${skill.title} was sent.`,
+        "success"
+      );
+    } catch (requestError) {
+      console.error("Unable to send skill request:", requestError);
+      await Swal.fire(
+        "Request not sent",
+        requestError.response?.data?.message ||
+          "Unable to send the request. Please try again.",
+        "error"
+      );
+    }
   };
 
   return (
@@ -190,6 +186,7 @@ function SkillCategoryPage({
         </div>
 
         <div className="container skill-main">
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <div className="skill-heading">
             <div>
               <span>{sectionEyebrow}</span>

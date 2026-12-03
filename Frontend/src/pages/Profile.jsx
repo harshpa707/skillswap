@@ -3,14 +3,8 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import DashboardPageLayout from "../components/DashboardPageLayout";
-
-function getCurrentUser() {
-  try {
-    return JSON.parse(localStorage.getItem("currentUser") || "null");
-  } catch {
-    return null;
-  }
-}
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 
 function isHttpUrl(value) {
   try {
@@ -24,9 +18,16 @@ function isHttpUrl(value) {
 function Profile() {
   const navigate = useNavigate();
   const editSectionRef = useRef(null);
+  const {
+    user: account,
+    setUser: setAccount,
+    logout,
+    loading: authLoading,
+  } = useAuth();
 
-  const [user, setUser] = useState(() => getCurrentUser());
+  const [user, setUser] = useState(account);
   const [isEditing, setIsEditing] = useState(false);
+
   const role =
     typeof user?.role === "string" ? user.role.toLowerCase() : "";
   const isStudent = role === "student";
@@ -39,6 +40,10 @@ function Profile() {
       block: "center",
     });
   };
+
+  if (authLoading) {
+    return <p className="container py-5 text-center">Loading profile...</p>;
+  }
 
   if (!user) {
     return (
@@ -71,9 +76,9 @@ function Profile() {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
       input.value = "";
-      Swal.fire("Error", "Please select a valid image.", "error");
+      Swal.fire("Error", "Choose a PNG, JPEG, WebP, or GIF image.", "error");
       return;
     }
 
@@ -177,56 +182,18 @@ function Profile() {
         return;
       }
 
-      const savedUsers = JSON.parse(
-        localStorage.getItem("users") || "[]"
-      );
-
-      if (!Array.isArray(savedUsers)) {
-        throw new Error("Invalid users data");
-      }
-
-      const userIndex = savedUsers.findIndex(
-        (item) =>
-          item.id === user.id ||
-          (!item.id &&
-            item.email?.trim().toLowerCase() ===
-              user.email?.trim().toLowerCase())
-      );
-
-      if (userIndex === -1) {
-        Swal.fire(
-          "Error",
-          "User record not found. Please login again.",
-          "error"
-        );
-        return;
-      }
-
-      const emailExists = savedUsers.some(
-        (item, index) =>
-          index !== userIndex &&
-          item.email?.trim().toLowerCase() === cleanEmail
-      );
-
-      if (emailExists) {
-        Swal.fire(
-          "Email Already Exists",
-          "Please use another email address.",
-          "warning"
-        );
-        return;
-      }
-
       const updatedUser = {
-        ...user,
         name: cleanName,
         email: cleanEmail,
+        contact: user.contact?.trim() || "",
+        location: user.location?.trim() || "",
         companyName: user.companyName?.trim() || "",
         collegeName: user.collegeName?.trim() || "",
         branch: user.branch?.trim() || "",
         specialization: user.specialization?.trim() || "",
         experience: user.experience?.trim() || "",
         projects: user.projects?.trim() || "",
+        bio: user.bio?.trim() || "",
         skills: Array.isArray(user.skills)
           ? user.skills
               .filter((skill) => typeof skill === "string")
@@ -234,17 +201,14 @@ function Profile() {
           : user.skills?.trim() || "",
         projectLink: cleanProjectLink,
         linkedinUrl: cleanLinkedinUrl,
+        profileImage: user.profileImage || "",
+        cvData: user.cvData || "",
+        cvFileName: user.cvFileName || "",
       };
 
-      savedUsers[userIndex] = {
-        ...savedUsers[userIndex],
-        ...updatedUser,
-      };
-
-      localStorage.setItem("users", JSON.stringify(savedUsers));
-      localStorage.setItem("currentUser", JSON.stringify(updatedUser));
-
-      setUser(updatedUser);
+      const { data } = await api.patch("/users/me", updatedUser);
+      setAccount(data.user);
+      setUser(data.user);
       setIsEditing(false);
 
       await Swal.fire({
@@ -259,13 +223,15 @@ function Profile() {
       Swal.fire({
         icon: "error",
         title: "Update Failed",
-        text: "Unable to update profile.",
+        text:
+          error.response?.data?.message ||
+          "Unable to update profile.",
       });
     }
   };
 
   const handleCancel = () => {
-    setUser(getCurrentUser());
+    setUser(account);
     setIsEditing(false);
   };
 
@@ -281,10 +247,17 @@ function Profile() {
     });
 
     if (result.isConfirmed) {
-      localStorage.removeItem("currentUser");
-      localStorage.removeItem("isLoggedIn");
-
-      navigate("/login", { replace: true });
+      try {
+        await logout();
+        navigate("/login", { replace: true });
+      } catch (error) {
+        console.error("Unable to log out:", error);
+        await Swal.fire(
+          "Logout Failed",
+          "Unable to end your session. Please try again.",
+          "error"
+        );
+      }
     }
   };
 

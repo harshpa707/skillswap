@@ -1,18 +1,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
-
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 import {
   getAcceptedConnections,
   matchesRequestAccount,
-  readCurrentUser,
-  readSkillRequests,
 } from "../utils/skillRequests";
-
-import {
-  readSkillMessages,
-  SKILL_MESSAGES_KEY,
-} from "../utils/skillMessages";
 
 
 // Get initials from name
@@ -53,37 +47,36 @@ const formatDate = (date) => {
 };
 
 function Messages() {
-  const [requests, setRequests] = useState(readSkillRequests);
-  const [currentUser, setCurrentUser] = useState(readCurrentUser);
-  const [messages, setMessages] = useState(readSkillMessages);
+  const { user: currentUser } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [error, setError] = useState("");
 
   const [selectedContact, setSelectedContact] = useState(null);
   const [messageText, setMessageText] = useState("");
   const [searchText, setSearchText] = useState("");
 
-  // Refresh local storage data
   useEffect(() => {
-    const refreshData = () => {
-      setRequests(readSkillRequests());
-      setCurrentUser(readCurrentUser());
-      setMessages(readSkillMessages());
-    };
-
-    const refreshAfterLogin = () => {
-      refreshData();
-      setSelectedContact(null);
-    };
-
-    window.addEventListener("storage", refreshData);
-    window.addEventListener("skillRequestsChange", refreshData);
-    window.addEventListener("skillMessagesChange", refreshData);
-    window.addEventListener("authChange", refreshAfterLogin);
+    let ignore = false;
+    Promise.all([api.get("/requests"), api.get("/messages")])
+      .then(([requestsResponse, messagesResponse]) => {
+        if (ignore) return;
+        setRequests(requestsResponse.data.requests);
+        setMessages(messagesResponse.data.messages);
+        setError("");
+      })
+      .catch((requestError) => {
+        console.error("Unable to load messages:", requestError);
+        if (!ignore) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load your conversations."
+          );
+        }
+      });
 
     return () => {
-      window.removeEventListener("storage", refreshData);
-      window.removeEventListener("skillRequestsChange", refreshData);
-      window.removeEventListener("skillMessagesChange", refreshData);
-      window.removeEventListener("authChange", refreshAfterLogin);
+      ignore = true;
     };
   }, []);
 
@@ -142,22 +135,20 @@ function Messages() {
     return contactMessages[contactMessages.length - 1];
   };
 
-  // Send message - LocalStorage logic unchanged
-  const sendMessage = (event) => {
+  const sendMessage = async (event) => {
     event.preventDefault();
 
     const text = messageText.trim();
-    const sender = readCurrentUser();
+    const sender = currentUser;
 
     if (!text || !selectedContact || !sender) return;
 
     const connectedContact = getAcceptedConnections(
-      readSkillRequests(),
+      requests,
       sender
     ).find((contact) => matchesRequestAccount(contact, selectedContact));
 
     if (!connectedContact) {
-      setRequests(readSkillRequests());
       setSelectedContact(null);
 
       alert("Messages are only available for accepted connections.");
@@ -165,44 +156,19 @@ function Messages() {
     }
 
     try {
-      const savedMessages = JSON.parse(
-        localStorage.getItem(SKILL_MESSAGES_KEY) || "[]"
-      );
-
-      if (!Array.isArray(savedMessages)) {
-        throw new TypeError("Saved messages must be an array.");
-      }
-
-      const newMessage = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        from: {
-          id: sender.id ?? null,
-          email: sender.email,
-          name: sender.name || sender.email,
-        },
-        to: {
-          id: connectedContact.id ?? null,
-          email: connectedContact.email,
-          name: connectedContact.name,
-        },
+      const { data } = await api.post("/messages", {
+        recipientId: connectedContact.id,
+        recipientRole: connectedContact.role,
         text,
-        createdAt: new Date().toISOString(),
-      };
-
-      const updatedMessages = [...savedMessages, newMessage];
-
-      localStorage.setItem(
-        SKILL_MESSAGES_KEY,
-        JSON.stringify(updatedMessages)
-      );
-
-      setMessages(updatedMessages);
+      });
+      setMessages((current) => [...current, data.message]);
       setMessageText("");
-
-      window.dispatchEvent(new Event("skillMessagesChange"));
     } catch (error) {
       console.error("Unable to send message:", error);
-      alert("Your message could not be sent. Please try again.");
+      alert(
+        error.response?.data?.message ||
+          "Your message could not be sent. Please try again."
+      );
     }
   };
 
@@ -210,6 +176,7 @@ function Messages() {
     <DashboardPageLayout title="Messages">
 
       <section className="messages-page">
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
         {/* LEFT SIDEBAR */}
         <aside className="messages-sidebar">

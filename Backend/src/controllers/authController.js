@@ -1,0 +1,218 @@
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import Student from "../models/Student.js";
+import Teacher from "../models/Teacher.js";
+import { findAccount, serializeAccount } from "../utils/accounts.js";
+
+const authCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  path: "/",
+  maxAge: 24 * 60 * 60 * 1000,
+};
+
+async function registerUser(req, res, Model, role) {
+  try {
+    const body = req.body || {};
+    const { name, email, skills, contact, password } = body;
+
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof skills !== "string" ||
+      typeof password !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "All required fields must be filled.",
+      });
+    }
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanSkills = skills.trim();
+    const cleanContact = typeof contact === "string" ? contact.trim() : "";
+
+    if (
+      cleanName.length < 3 ||
+      cleanName.length > 34 ||
+      !/^[A-Za-z ]+$/.test(cleanName) ||
+      /([A-Za-z])\1{2}/i.test(cleanName)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid name.",
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email.",
+      });
+    }
+
+    if (!cleanSkills) {
+      return res.status(400).json({
+        success: false,
+        message: "A skill is required.",
+      });
+    }
+
+    if (role === "Student") {
+      const contactDigits = cleanContact.replace(/\D/g, "");
+      if (contactDigits.length < 7 || contactDigits.length > 15) {
+        return res.status(400).json({
+          success: false,
+          message: "Please enter a valid phone number.",
+        });
+      }
+    }
+
+    if (
+      password.length < 3 ||
+      password.length > 14 ||
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Password must be 3-14 characters with uppercase and lowercase letters.",
+      });
+    }
+
+    const existingAccount = await Promise.all([
+      Student.exists({ email: cleanEmail }),
+      Teacher.exists({ email: cleanEmail }),
+    ]);
+    if (existingAccount.some(Boolean)) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered. Please login.",
+      });
+    }
+
+    const user = await Model.create({
+      name: cleanName,
+      email: cleanEmail,
+      skills: cleanSkills,
+      contact: cleanContact,
+      password: await bcrypt.hash(password, 12),
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: `${role} account created successfully.`,
+      user: serializeAccount(user),
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered.",
+      });
+    }
+
+    console.error("Signup failed:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error during signup.",
+    });
+  }
+}
+
+export const studentSignup = (req, res) =>
+  registerUser(req, res, Student, "Student");
+
+export const teacherSignup = (req, res) =>
+  registerUser(req, res, Teacher, "Teacher");
+
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    if (typeof email !== "string" || typeof password !== "string" || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password are required.",
+      });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    let user = await Student.findOne({ email: cleanEmail }).select("+password");
+    let role = "student";
+
+    if (!user) {
+      user = await Teacher.findOne({ email: cleanEmail }).select("+password");
+      role = "teacher";
+    }
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Account not found. Please signup first.",
+      });
+    }
+
+    const isPasswordMatch = await bcrypt.compare(password, user.password);
+    if (!isPasswordMatch) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password.",
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is missing in environment variables.");
+    }
+
+    const token = jwt.sign(
+      { id: user._id, email: user.email, role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    res.cookie("token", token, authCookieOptions);
+    return res.status(200).json({
+      success: true,
+      message: "Login successful!",
+      user: serializeAccount(user),
+    });
+  } catch (error) {
+    console.error("Login failed:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Server error during login.",
+    });
+  }
+};
+
+export const currentUser = async (req, res) => {
+  try {
+    const user = await findAccount(req.user.id, req.user.role);
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Your account could not be found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: serializeAccount(user),
+    });
+  } catch (error) {
+    console.error("Unable to load current account:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load your account.",
+    });
+  }
+};
+
+export const logout = (req, res) => {
+  const { maxAge, ...clearOptions } = authCookieOptions;
+  res.clearCookie("token", clearOptions);
+  return res.status(200).json({ success: true });
+};

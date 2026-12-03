@@ -3,14 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import Navbar_section from "../components/Navbar_section";
-import ExploreSidebar from "../components/ExploreSidebar";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 import {
   findSkillRequest,
   hasAcceptedRequest,
   matchesRequestAccount,
-  readCurrentUser,
-  readSkillRequests,
-  saveSkillRequest,
 } from "../utils/skillRequests";
 
 const categoryMap = {
@@ -58,12 +56,7 @@ const communityCategoryKeywords = {
     "web",
     "app development",
   ],
-  design: ["design", "ui/ux", "figma", "photoshop", "illustrator", "canva"],
-  marketing: ["marketing", "seo", "social media", "advertising"],
-  business: ["business", "entrepreneurship", "strategy", "finance", "management"],
-  photography: ["photography", "photographer", "video editing", "premiere"],
-  music: ["music", "guitar", "piano", "singing", "vocals"],
-  language: ["language", "english", "spanish", "french", "german"],
+
 };
 
 function getUserSkills(user) {
@@ -101,117 +94,52 @@ function Explore() {
   const activeCategory =
     categoryMap[category] || "All Categories";
 
+  const { user: currentUser } = useAuth();
   const [search, setSearch] = useState("");
   const [favorites, setFavorites] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [communityUsers, setCommunityUsers] = useState([]);
-  const [currentUser, setCurrentUser] = useState(readCurrentUser);
-  const [skillRequests, setSkillRequests] = useState(readSkillRequests);
+  const [skillRequests, setSkillRequests] = useState([]);
+  const [dataError, setDataError] = useState("");
+  const [loadingData, setLoadingData] = useState(true);
 
   const itemsPerPage = 6;
 
-  // Load community users
   useEffect(() => {
-    const loadUsers = () => {
+    let ignore = false;
+    const loadData = async () => {
+      setLoadingData(true);
       try {
-        const savedUsers = JSON.parse(
-          localStorage.getItem("users") || "[]"
+        const [usersResponse, requestsResponse] = await Promise.all([
+          api.get("/users"),
+          currentUser ? api.get("/requests") : Promise.resolve(null),
+        ]);
+        if (ignore) return;
+
+        setCommunityUsers(
+          usersResponse.data.users.filter(
+            (user) => !matchesRequestAccount(user, currentUser)
+          )
         );
-
-        const storedCurrentUser = JSON.parse(
-          localStorage.getItem("currentUser") || "null"
-        );
-
-        const currentUser =
-          storedCurrentUser &&
-          typeof storedCurrentUser === "object" &&
-          !Array.isArray(storedCurrentUser)
-            ? storedCurrentUser
-            : null;
-
-        setCurrentUser(currentUser);
-
-        const allUsers = Array.isArray(savedUsers)
-          ? savedUsers.filter(
-              (user) =>
-                user &&
-                typeof user === "object" &&
-                !Array.isArray(user)
-            )
-          : [];
-
-        const matchesCurrentUser = (user) => {
-          if (!currentUser) return false;
-
-          const userEmail =
-            typeof user.email === "string"
-              ? user.email.trim().toLowerCase()
-              : "";
-
-          const currentEmail =
-            typeof currentUser.email === "string"
-              ? currentUser.email.trim().toLowerCase()
-              : "";
-
-          const sameId =
-            currentUser.id != null &&
-            user.id != null &&
-            user.id === currentUser.id;
-
-          return sameId || Boolean(
-            userEmail && userEmail === currentEmail
-          );
-        };
-
-        const hasCurrentUser = allUsers.some(matchesCurrentUser);
-
-        const usersToUpdate =
-          currentUser && !hasCurrentUser
-            ? [...allUsers, currentUser]
-            : allUsers;
-
-        const updatedUsers = usersToUpdate.map((user) =>
-          matchesCurrentUser(user)
-            ? { ...user, ...currentUser }
-            : user
-        );
-
-        const filteredUsers = updatedUsers.filter(
-          (user) =>
-            !matchesCurrentUser(user) &&
-            ((typeof user.name === "string" && user.name.trim()) ||
-              (typeof user.email === "string" && user.email.trim()))
-        );
-
-        setCommunityUsers(filteredUsers);
+        setSkillRequests(requestsResponse?.data.requests || []);
+        setDataError("");
       } catch (error) {
-        console.error("Unable to load users:", error);
-        setCommunityUsers([]);
+        console.error("Unable to load Explore data:", error);
+        if (!ignore) {
+          setDataError(
+            error.response?.data?.message || "Unable to load skills."
+          );
+        }
+      } finally {
+        if (!ignore) setLoadingData(false);
       }
     };
 
-    loadUsers();
-
-    window.addEventListener("storage", loadUsers);
-    window.addEventListener("authChange", loadUsers);
-
+    loadData();
     return () => {
-      window.removeEventListener("storage", loadUsers);
-      window.removeEventListener("authChange", loadUsers);
+      ignore = true;
     };
-  }, []);
-
-  useEffect(() => {
-    const refreshRequests = () => setSkillRequests(readSkillRequests());
-
-    window.addEventListener("storage", refreshRequests);
-    window.addEventListener("skillRequestsChange", refreshRequests);
-
-    return () => {
-      window.removeEventListener("storage", refreshRequests);
-      window.removeEventListener("skillRequestsChange", refreshRequests);
-    };
-  }, []);
+  }, [currentUser]);
 
   // Reset pagination when category changes
   useEffect(() => {
@@ -247,14 +175,13 @@ function Explore() {
         currentUser,
         {
           id: user.id ?? null,
-          email: user.email ?? "",
+          role: user.role,
         }
       );
 
       if (hasAcceptedConnection) return [];
 
-      const teacher =
-        user.name || user.email || "SkillSwap Member";
+      const teacher = user.name || "SkillSwap Member";
       const matchesSearch =
         !keyword ||
         [teacher, user.bio, ...userSkills].some(
@@ -271,7 +198,7 @@ function Explore() {
           name: matchingSkills[0],
           teacher,
           teacherId: user.id ?? null,
-          teacherEmail: user.email ?? "",
+          teacherRole: user.role,
           image:
             typeof user.profileImage === "string"
               ? user.profileImage
@@ -303,37 +230,33 @@ function Explore() {
   );
 
   const sendRequest = (skill) => {
-    const sender = readCurrentUser();
-
-    if (localStorage.getItem("isLoggedIn") !== "true" || !sender?.email) {
+    if (!currentUser) {
       alert("Please log in before sending a skill request.");
       navigate("/login");
       return;
     }
 
-    const recipient = {
+    if (matchesRequestAccount(currentUser, {
       id: skill.teacherId,
-      email: skill.teacherEmail,
-      name: skill.teacher,
-    };
-
-    if (!recipient.email) {
-      alert("This member does not have a contact email saved.");
-      return;
-    }
-
-    if (matchesRequestAccount(sender, recipient)) {
+      role: skill.teacherRole,
+    })) {
       alert("You cannot send a request to your own profile.");
       return;
     }
 
-    try {
-      saveSkillRequest({ sender, recipient, skill: skill.name });
-      window.dispatchEvent(new Event("skillRequestsChange"));
-    } catch (error) {
+    api.post("/requests", {
+      recipientId: skill.teacherId,
+      recipientRole: skill.teacherRole,
+      skill: skill.name,
+    }).then(({ data }) => {
+      setSkillRequests((requests) => [data.request, ...requests]);
+    }).catch((error) => {
       console.error("Unable to send skill request:", error);
-      alert("Your request could not be sent. Please try again.");
-    }
+      alert(
+        error.response?.data?.message ||
+          "Your request could not be sent. Please try again."
+      );
+    });
   };
 
   return (
@@ -370,9 +293,6 @@ function Explore() {
         {/* Main Layout */}
         <div className="explore-layout">
 
-          {/* Sidebar */}
-          <ExploreSidebar />
-
           {/* Main Content */}
           <main className="explore-main">
 
@@ -408,14 +328,18 @@ function Explore() {
             {/* Skill Cards */}
             <div className="skills-grid">
 
-              {currentSkills.length > 0 ? (
+              {loadingData ? (
+                <p className="no-skills">Loading skills...</p>
+              ) : dataError ? (
+                <p className="alert alert-danger" role="alert">{dataError}</p>
+              ) : currentSkills.length > 0 ? (
                 currentSkills.map((skill) => {
                   const request = findSkillRequest(
                     skillRequests,
                     currentUser,
                     {
                       id: skill.teacherId,
-                      email: skill.teacherEmail,
+                      role: skill.teacherRole,
                     },
                     skill.name
                   );

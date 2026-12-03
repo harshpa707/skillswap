@@ -1,15 +1,12 @@
 
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
+import { useAuth } from "../auth/useAuth";
 
 function Navbar_section({ memberMode = false }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const currentUser = JSON.parse(
-    localStorage.getItem("currentUser") || "null"
-  );
-
-  const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+  const { user: currentUser } = useAuth();
+  const isLoggedIn = Boolean(currentUser);
 
   const closeMenu = () => setIsMenuOpen(false);
 

@@ -1,79 +1,42 @@
 import { useEffect, useState } from "react";
 import { Button, Container } from "react-bootstrap";
-import { Link } from "react-router-dom";
-
-function readUsers() {
-  try {
-    const savedUsers = JSON.parse(localStorage.getItem("users") || "[]");
-    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "null");
-    const users = Array.isArray(savedUsers)
-      ? savedUsers.filter(
-          (user) =>
-            user && typeof user === "object" && !Array.isArray(user)
-        )
-      : [];
-
-    if (
-      currentUser &&
-      typeof currentUser === "object" &&
-      !Array.isArray(currentUser)
-    ) {
-      const currentEmail =
-        typeof currentUser.email === "string"
-          ? currentUser.email.trim().toLowerCase()
-          : "";
-      const currentIndex = users.findIndex((user) => {
-        const sameId =
-          currentUser.id != null &&
-          user.id != null &&
-          currentUser.id === user.id;
-        const userEmail =
-          typeof user.email === "string"
-            ? user.email.trim().toLowerCase()
-            : "";
-
-        return sameId || Boolean(currentEmail && currentEmail === userEmail);
-      });
-
-      if (currentIndex === -1) {
-        users.push({ ...currentUser, isCurrentUser: true });
-      } else {
-        users[currentIndex] = {
-          ...users[currentIndex],
-          ...currentUser,
-          isCurrentUser: true,
-        };
-      }
-    }
-
-    return users.filter(
-      (user) =>
-        (typeof user.name === "string" && user.name.trim()) ||
-        (typeof user.email === "string" && user.email.trim())
-    );
-  } catch (error) {
-    console.error("Unable to read saved users:", error);
-    return [];
-  }
-}
+import { Link, useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
+import { matchesRequestAccount } from "../utils/skillRequests";
 
 function TopExperts({ studentMode = false, teacherMode = false }) {
   const [showAll, setShowAll] = useState(false);
-  const [users, setUsers] = useState(readUsers);
+  const [users, setUsers] = useState([]);
+  const [error, setError] = useState("");
+  const { user: currentUser } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    const refreshUsers = () => setUsers(readUsers());
-
-    window.addEventListener("authChange", refreshUsers);
-    window.addEventListener("storage", refreshUsers);
+    let ignore = false;
+    api.get("/users")
+      .then(({ data }) => {
+        if (!ignore) setUsers(data.users);
+      })
+      .catch((requestError) => {
+        console.error("Unable to load community profiles:", requestError);
+        if (!ignore) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load community profiles."
+          );
+        }
+      });
 
     return () => {
-      window.removeEventListener("authChange", refreshUsers);
-      window.removeEventListener("storage", refreshUsers);
+      ignore = true;
     };
   }, []);
 
-  const otherUsers = users.filter((user) => !user.isCurrentUser);
+  const otherUsers = users.filter(
+    (user) => !matchesRequestAccount(user, currentUser)
+  );
   const visibleUsers = showAll ? otherUsers : otherUsers.slice(0, 4);
   const teachers = otherUsers.filter(
     (user) =>
@@ -85,6 +48,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
     return (
       <section className="experts-section student-teachers" id="experts">
         <Container>
+          {error && <p className="alert alert-danger" role="alert">{error}</p>}
           <div className="student-section-heading">
             <h2>Top Teachers</h2>
             <Link to="/explore/all">
@@ -151,6 +115,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
     return (
       <section className="experts-section student-teachers teacher-students">
         <Container>
+          {error && <p className="alert alert-danger" role="alert">{error}</p>}
           <div className="student-section-heading">
             <h2>Students Looking to Learn</h2>
             <Link to="/explore/all">
@@ -212,20 +177,44 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
     );
   }
 
-  const handleConnect = (user) => {
+  const handleConnect = async (user) => {
+    if (!currentUser) {
+      navigate("/login");
+      return;
+    }
+
     const userSkills =
       typeof user.skills === "string"
         ? user.skills.split(",").map((skill) => skill.trim()).filter(Boolean)
         : [];
-    const name = user.name || "SkillSwap Member";
-    const skill = userSkills[0] || "skill exchange";
+    const skill = userSkills[0];
+    if (!skill) {
+      await Swal.fire("No skills listed", "This member has no skills to request yet.", "info");
+      return;
+    }
 
-    alert(`Connection request sent to ${name} for ${skill}!`);
+    try {
+      await api.post("/requests", {
+        recipientId: user.id,
+        recipientRole: user.role,
+        skill,
+      });
+      await Swal.fire("Request sent", `Your request for ${skill} was sent.`, "success");
+    } catch (requestError) {
+      console.error("Unable to send connection request:", requestError);
+      await Swal.fire(
+        "Request not sent",
+        requestError.response?.data?.message ||
+          "Unable to send the request. Please try again.",
+        "error"
+      );
+    }
   };
 
   return (
     <section className="experts-section" id="experts">
       <Container>
+        {error && <p className="alert alert-danger" role="alert">{error}</p>}
         <div className="experts-layout">
           {/* Left Content */}
           <div className="experts-intro">
@@ -306,7 +295,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                       </p>
                     </div>
 
-                    {!user.isCurrentUser && (
+                    {!matchesRequestAccount(user, currentUser) && (
                       <button
                         className="expert-arrow"
                         type="button"

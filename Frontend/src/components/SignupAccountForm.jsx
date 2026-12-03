@@ -95,14 +95,16 @@ function SignupAccountForm({ role }) {
 
 
     try {
-      const response = await api.post("/auth/signup", {
+      const response = await api.post(
+        `/auth/${role.toLowerCase()}/signup`,
+        {
         name: cleanName,
         email: cleanEmail,
         skills: cleanSkills,
         contact: isStudent ? cleanContact : "",
         password,
-        role,
-      });
+        }
+      );
 
       if (response.data.success) {
         await Swal.fire({

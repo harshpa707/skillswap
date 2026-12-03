@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const studentSchema = new mongoose.Schema(
@@ -9,6 +10,7 @@ const studentSchema = new mongoose.Schema(
       minlength: 3,
       maxlength: 34,
     },
+
     email: {
       type: String,
       required: true,
@@ -16,28 +18,58 @@ const studentSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
+
     skills: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
     },
+
     contact: {
       type: String,
       required: true,
       trim: true,
     },
+    fcmTokens: {
+  type: [String],
+  default: [],
+},
+
     password: {
       type: String,
       required: true,
       select: false,
     },
+
     role: {
       type: String,
       default: "Student",
       immutable: true,
     },
+
+    bio: { 
+      type: String, default: "", trim: true },
+    location: { type: String, default: "", trim: true },
+    specialization: { type: String, default: "", trim: true },
+    collegeName: { type: String, default: "", trim: true },
+    branch: { type: String, default: "", trim: true },
+    companyName: { type: String, default: "", trim: true },
+    experience: { type: String, default: "", trim: true },
+    projects: { type: String, default: "", trim: true },
+    projectLink: { type: String, default: "", trim: true },
+    linkedinUrl: { type: String, default: "", trim: true },
+    profileImage: { type: String, default: "" },
+    cvData: { type: String, default: "" },
+    cvFileName: { type: String, default: "", trim: true },
+    skillLevels: { type: Map, of: String, default: {} },
+    settings: {
+      notifications: { type: Boolean, default: true },
+      emailUpdates: { type: Boolean, default: false },
+    },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+  }
 );
 
 const Student = mongoose.model("Student", studentSchema);

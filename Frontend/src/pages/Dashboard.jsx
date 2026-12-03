@@ -3,17 +3,18 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardTopbar from "../components/DashboardTopbar";
 import Navbar_section from "../components/Navbar_section";
+import { useAuth } from "../auth/useAuth";
+import api from "../services/api";
 import {
   getAcceptedConnections,
   getPendingRequestsForUser,
-  readCurrentUser,
-  readSkillRequests,
 } from "../utils/skillRequests";
 
 function Dashboard() {
   const [showConnections, setShowConnections] = useState(false);
-  const [currentUser, setCurrentUser] = useState(readCurrentUser);
-  const [requests, setRequests] = useState(readSkillRequests);
+  const { user: currentUser } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [error, setError] = useState("");
   const mySkills = useMemo(() => {
     if (Array.isArray(currentUser?.skills)) {
       return currentUser.skills.filter(
@@ -27,19 +28,23 @@ function Dashboard() {
   }, [currentUser]);
 
   useEffect(() => {
-    const refreshRequests = () => {
-      setCurrentUser(readCurrentUser());
-      setRequests(readSkillRequests());
-    };
-
-    window.addEventListener("storage", refreshRequests);
-    window.addEventListener("authChange", refreshRequests);
-    window.addEventListener("skillRequestsChange", refreshRequests);
+    let ignore = false;
+    api.get("/requests")
+      .then(({ data }) => {
+        if (!ignore) setRequests(data.requests);
+      })
+      .catch((requestError) => {
+        console.error("Unable to load dashboard requests:", requestError);
+        if (!ignore) {
+          setError(
+            requestError.response?.data?.message ||
+              "Unable to load your requests."
+          );
+        }
+      });
 
     return () => {
-      window.removeEventListener("storage", refreshRequests);
-      window.removeEventListener("authChange", refreshRequests);
-      window.removeEventListener("skillRequestsChange", refreshRequests);
+      ignore = true;
     };
   }, []);
 
@@ -86,6 +91,7 @@ function Dashboard() {
  
         {/* Dashboard Content */}
         <div className="dashboard-content container">
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
           {/* Welcome */}
           <section className="welcome-section">
