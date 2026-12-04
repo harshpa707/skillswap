@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 export const protect = (req, res, next) => {
   try {
     const token = req.cookies?.token;
+
     if (!token) {
       return res.status(401).json({
         success: false,
@@ -19,9 +20,11 @@ export const protect = (req, res, next) => {
     req.user = decoded;
 
     next();
-
   } catch (error) {
-    if (error.name !== "JsonWebTokenError" && error.name !== "TokenExpiredError") {
+    if (
+      error.name !== "JsonWebTokenError" &&
+      error.name !== "TokenExpiredError"
+    ) {
       return next(error);
     }
 
