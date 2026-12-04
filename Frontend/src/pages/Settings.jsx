@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import Swal from "sweetalert2";
 import DashboardPageLayout from "../components/DashboardPageLayout";
@@ -10,55 +11,68 @@ import {
 
 function Settings() {
   const { user, setUser } = useAuth();
+
   const [notifications, setNotifications] = useState(
-    user.settings?.notifications ?? true
+    user?.settings?.notifications ?? true
   );
+
   const [emailUpdates, setEmailUpdates] = useState(
-    user.settings?.emailUpdates ?? false
+    user?.settings?.emailUpdates ?? false
   );
+
   const [saving, setSaving] = useState(false);
 
   const saveSettings = async () => {
     setSaving(true);
+
     try {
+      // Step 1: Enable browser push notifications
       if (notifications) {
         await enableNotifications();
       }
 
+      // Step 2: Save preferences in MongoDB through backend API
       const { data } = await api.patch("/users/me/settings", {
         notifications,
         emailUpdates,
       });
+
       setUser(data.user);
 
+      // Step 3: Remove FCM token if notifications are disabled
       if (!notifications) {
         try {
           await disableNotifications();
         } catch (error) {
-          console.error("Unable to remove this device's push token:", error);
+          console.error("Unable to remove FCM token:", error);
+
           await Swal.fire({
             icon: "warning",
             title: "Settings Saved",
             text:
-              "Push notifications are off, but this device token could not be removed.",
+              "Your settings were saved, but this device's push token could not be removed.",
             confirmButtonColor: "#ff6900",
           });
+
           return;
         }
       }
 
+      // Step 4: Show success message
       await Swal.fire({
         icon: "success",
         title: "Settings Saved!",
-        text: "Your preferences have been saved.",
+        text: "Your preferences have been saved successfully.",
         confirmButtonColor: "#ff6900",
       });
     } catch (error) {
       console.error("Unable to save settings:", error);
+
       await Swal.fire({
         icon: "error",
         title: "Settings Not Saved",
         text:
+          error.message ||
           error.response?.data?.message ||
           "Unable to save your preferences. Please try again.",
         confirmButtonColor: "#ff6900",
@@ -73,24 +87,29 @@ function Settings() {
       <section className="dashboard-panel">
         <h5 className="mb-4">Account Settings</h5>
 
+        {/* Push Notifications */}
         <div className="d-flex justify-content-between align-items-center border-bottom py-3">
           <div>
             <h6>Push Notifications</h6>
-            <small>Receive push alerts for requests and messages.</small>
+            <small>
+              Receive push alerts for requests and messages.
+            </small>
           </div>
 
           <input
             type="checkbox"
             checked={notifications}
             onChange={(e) => setNotifications(e.target.checked)}
+            disabled={saving}
           />
         </div>
 
         <p className="text-muted small mt-3">
-          Push notifications require browser permission and a secure connection
-          (HTTPS or localhost).
+          Push notifications require browser permission and a secure
+          connection (HTTPS or localhost).
         </p>
 
+        {/* Email Updates */}
         <div className="d-flex justify-content-between align-items-center border-bottom py-3">
           <div>
             <h6>Email Updates</h6>
@@ -101,9 +120,11 @@ function Settings() {
             type="checkbox"
             checked={emailUpdates}
             onChange={(e) => setEmailUpdates(e.target.checked)}
+            disabled={saving}
           />
         </div>
 
+        {/* Save Button */}
         <button
           className="btn btn-primary mt-4"
           onClick={saveSettings}

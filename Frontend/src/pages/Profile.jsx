@@ -287,7 +287,7 @@ function Profile() {
 
         <div className="profile-container">
 
-          {/* Profile Intro Card */}
+      
           <div className="profile-intro-card">
 
             <div className="profile-intro-top">

@@ -56,6 +56,24 @@ body {
   gap: 12px;
 }
 
+.skillswap-profile-btn {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.skillswap-profile-btn img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 @media (max-width: 991px) {
   .skillswap-navbar .navbar-collapse {
     padding-top: 15px;
@@ -2852,8 +2870,10 @@ a {
 }
 
 .profile-avatar {
-  width: 115px;
-  height: 115px;
+  width: 150px;
+  height: 150px;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
   border-radius: 50%;
   background: #0a66c2;
   color: #fff;
@@ -2864,7 +2884,7 @@ a {
   justify-content: center;
   font-size: 48px;
   font-weight: 700;
-  margin-top: -75px;
+  margin-top: -95px;
   flex-shrink: 0;
 }
 
@@ -2873,14 +2893,19 @@ a {
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center 35%;
+  display: block;
 }
 
 .profile-image-preview {
-  width: 90px;
-  height: 90px;
+  width: 120px;
+  height: 120px;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
   margin-top: 12px;
   border-radius: 50%;
   object-fit: cover;
+  object-position: center 35%;
 }
 
 .profile-intro-actions {
@@ -3240,10 +3265,10 @@ a {
   }
 
   .profile-avatar {
-    width: 90px;
-    height: 90px;
-    font-size: 38px;
-    margin-top: -60px;
+    width: 110px;
+    height: 110px;
+    font-size: 42px;
+    margin-top: -70px;
   }
 
   .profile-intro-details h2 {
