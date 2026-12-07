@@ -14,7 +14,7 @@ export async function sendPushToAccount(account, { title, body, url }) {
 
   const tokens = [...new Set(account.fcmTokens || [])];
   if (account.settings?.notifications === false || tokens.length === 0) {
-    return { successCount: 0, failureCount: 0 };
+    return { successCount: 0, failureCount: 0 };  
   }
 
   const link = new URL(
@@ -37,8 +37,19 @@ export async function sendPushToAccount(account, { title, body, url }) {
     successCount += response.successCount;
     failureCount += response.failureCount;
     response.responses.forEach((result, index) => {
-      if (!result.success && invalidTokenErrors.has(result.error?.code)) {
-        invalidTokens.push(batch[index]);
+      if (!result.success) {
+        const errorCode = result.error?.code;
+        const errorMessage = result.error?.message;
+
+        console.error("FCM Delivery Error:", {
+          tokenIndex: offset + index,
+          errorCode,
+          errorMessage,
+        });
+
+        if (invalidTokenErrors.has(errorCode)) {
+          invalidTokens.push(batch[index]);
+        }
       }
     });
   }

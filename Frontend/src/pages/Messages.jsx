@@ -3,16 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+
 import {
   getAcceptedConnections,
   matchesRequestAccount,
 } from "../utils/skillRequests";
 
-
 // Get initials from name
 const getInitials = (name = "User") => {
   return name
-    .split(" ")
+    .trim()
+    .split(/\s+/)
     .slice(0, 2)
     .map((word) => word[0])
     .join("")
@@ -23,19 +24,27 @@ const getInitials = (name = "User") => {
 const formatTime = (date) => {
   if (!date) return "";
 
-  return new Date(date).toLocaleTimeString([], {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "";
+
+  return parsedDate.toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
   });
 };
 
-// Format date
+// Format message date
 const formatDate = (date) => {
   if (!date) return "";
 
   const messageDate = new Date(date);
 
-  if (messageDate.toDateString() === new Date().toDateString()) {
+  if (Number.isNaN(messageDate.getTime())) return "";
+
+  if (
+    messageDate.toDateString() === new Date().toDateString()
+  ) {
     return "Today";
   }
 
@@ -48,72 +57,156 @@ const formatDate = (date) => {
 
 function Messages() {
   const { user: currentUser } = useAuth();
+
+  // States
   const [requests, setRequests] = useState([]);
   const [messages, setMessages] = useState([]);
-  const [error, setError] = useState("");
 
   const [selectedContact, setSelectedContact] = useState(null);
   const [messageText, setMessageText] = useState("");
   const [searchText, setSearchText] = useState("");
 
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+
+  // ----------------------------------
+  // LOAD REQUESTS AND MESSAGES
+  // ----------------------------------
+
   useEffect(() => {
     let ignore = false;
-    Promise.all([api.get("/requests"), api.get("/messages")])
-      .then(([requestsResponse, messagesResponse]) => {
-        if (ignore) return;
-        setRequests(requestsResponse.data.requests);
-        setMessages(messagesResponse.data.messages);
+
+    const loadMessages = async () => {
+      try {
+        setLoading(true);
         setError("");
-      })
-      .catch((requestError) => {
-        console.error("Unable to load messages:", requestError);
+
+        const [requestsResponse, messagesResponse] =
+          await Promise.all([
+            api.get("/requests"),
+            api.get("/messages"),
+          ]);
+
+        if (ignore) return;
+
+        setRequests(
+          requestsResponse.data.requests || []
+        );
+
+        setMessages(
+          messagesResponse.data.messages || []
+        );
+      } catch (err) {
+        console.error("Unable to load messages:", err);
+
         if (!ignore) {
           setError(
-            requestError.response?.data?.message ||
+            err.response?.data?.message ||
               "Unable to load your conversations."
           );
         }
-      });
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadMessages();
 
     return () => {
       ignore = true;
     };
   }, []);
 
-  // Accepted connections
-  const connections = useMemo(
-    () => getAcceptedConnections(requests, currentUser),
-    [currentUser, requests]
-  );
+  // ----------------------------------
+  // ACCEPTED CONNECTIONS
+  // ----------------------------------
 
-  // Active contact
-  const activeContact =
-    connections.find((contact) =>
-      matchesRequestAccount(contact, selectedContact)
-    ) || null;
+  const connections = useMemo(() => {
+    if (!currentUser) return [];
 
-  // Conversation messages
-  const conversationMessages = useMemo(
-    () =>
-      activeContact
-        ? messages
-            .filter(
-              (item) =>
-                (matchesRequestAccount(item.from, currentUser) &&
-                  matchesRequestAccount(item.to, activeContact)) ||
-                (matchesRequestAccount(item.to, currentUser) &&
-                  matchesRequestAccount(item.from, activeContact))
-            )
-            .sort(
-              (first, second) =>
-                new Date(first.createdAt).getTime() -
-                new Date(second.createdAt).getTime()
-            )
-        : [],
-    [activeContact, currentUser, messages]
-  );
+    return getAcceptedConnections(
+      requests,
+      currentUser
+    );
+  }, [requests, currentUser]);
 
-  // Search connections
+  // ----------------------------------
+  // AUTOMATICALLY SELECT FIRST CONTACT
+  // ----------------------------------
+
+  useEffect(() => {
+    if (!loading && connections.length > 0) {
+      const selectedStillExists = connections.some(
+        (contact) =>
+          matchesRequestAccount(contact, selectedContact)
+      );
+
+      if (!selectedStillExists) {
+        setSelectedContact(connections[0]);
+      }
+    }
+
+    if (connections.length === 0) {
+      setSelectedContact(null);
+    }
+  }, [connections, selectedContact, loading]);
+
+  // ----------------------------------
+  // ACTIVE CONTACT
+  // ----------------------------------
+
+  const activeContact = useMemo(() => {
+    return (
+      connections.find((contact) =>
+        matchesRequestAccount(
+          contact,
+          selectedContact
+        )
+      ) || null
+    );
+  }, [connections, selectedContact]);
+
+  // ----------------------------------
+  // GET CONVERSATION MESSAGES
+  // ----------------------------------
+
+  const conversationMessages = useMemo(() => {
+    if (!activeContact || !currentUser) return [];
+
+    return messages
+      .filter(
+        (item) =>
+          (matchesRequestAccount(
+            item.from,
+            currentUser
+          ) &&
+            matchesRequestAccount(
+              item.to,
+              activeContact
+            )) ||
+          (matchesRequestAccount(
+            item.to,
+            currentUser
+          ) &&
+            matchesRequestAccount(
+              item.from,
+              activeContact
+            ))
+      )
+      .sort(
+        (first, second) =>
+          new Date(first.createdAt).getTime() -
+          new Date(second.createdAt).getTime()
+      );
+  }, [messages, activeContact, currentUser]);
+
+  // ----------------------------------
+  // SEARCH CONNECTIONS
+  // ----------------------------------
+
   const filteredConnections = useMemo(() => {
     return connections.filter((contact) =>
       (contact.name || "")
@@ -122,94 +215,178 @@ function Messages() {
     );
   }, [connections, searchText]);
 
-  // Get latest message for contact
+  // ----------------------------------
+  // GET LAST MESSAGE
+  // ----------------------------------
+
   const getLastMessage = (contact) => {
     const contactMessages = messages.filter(
       (item) =>
-        (matchesRequestAccount(item.from, currentUser) &&
+        (matchesRequestAccount(
+          item.from,
+          currentUser
+        ) &&
           matchesRequestAccount(item.to, contact)) ||
-        (matchesRequestAccount(item.to, currentUser) &&
+        (matchesRequestAccount(
+          item.to,
+          currentUser
+        ) &&
           matchesRequestAccount(item.from, contact))
     );
 
-    return contactMessages[contactMessages.length - 1];
+    return contactMessages.sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() -
+        new Date(a.createdAt).getTime()
+    )[0];
   };
+
+  // ----------------------------------
+  // SEND MESSAGE
+  // ----------------------------------
 
   const sendMessage = async (event) => {
     event.preventDefault();
 
     const text = messageText.trim();
-    const sender = currentUser;
 
-    if (!text || !selectedContact || !sender) return;
+    if (
+      !text ||
+      !activeContact ||
+      !currentUser ||
+      sending
+    ) {
+      return;
+    }
 
-    const connectedContact = getAcceptedConnections(
-      requests,
-      sender
-    ).find((contact) => matchesRequestAccount(contact, selectedContact));
+    const connectedContact = connections.find(
+      (contact) =>
+        matchesRequestAccount(
+          contact,
+          activeContact
+        )
+    );
 
     if (!connectedContact) {
-      setSelectedContact(null);
-
-      alert("Messages are only available for accepted connections.");
+      alert(
+        "Messages are only available for accepted connections."
+      );
       return;
     }
 
     try {
+      setSending(true);
+      setError("");
+
       const { data } = await api.post("/messages", {
         recipientId: connectedContact.id,
         recipientRole: connectedContact.role,
         text,
       });
-      setMessages((current) => [...current, data.message]);
+
+      if (!data.message) {
+        throw new Error(
+          "Server did not return the sent message."
+        );
+      }
+
+      // Update conversation immediately
+      setMessages((previousMessages) => [
+        ...previousMessages,
+        data.message,
+      ]);
+
       setMessageText("");
-    } catch (error) {
-      console.error("Unable to send message:", error);
+    } catch (err) {
+      console.error("Unable to send message:", err);
+
       alert(
-        error.response?.data?.message ||
-          "Your message could not be sent. Please try again."
+        err.response?.data?.message ||
+          err.message ||
+          "Your message could not be sent."
       );
+    } finally {
+      setSending(false);
     }
   };
+
+  // ----------------------------------
+  // SELECT CONTACT
+  // ----------------------------------
+
+  const handleSelectContact = (contact) => {
+    setSelectedContact(contact);
+    setMessageText("");
+  };
+
+  // ----------------------------------
+  // LOADING SCREEN
+  // ----------------------------------
+
+  if (loading) {
+    return (
+      <DashboardPageLayout title="Messages">
+        <div className="messages-loading">
+          <div className="spinner-border text-primary"></div>
+          <p>Loading your conversations...</p>
+        </div>
+      </DashboardPageLayout>
+    );
+  }
+
+  // ----------------------------------
+  // MAIN UI
+  // ----------------------------------
 
   return (
     <DashboardPageLayout title="Messages">
 
       <section className="messages-page">
-        {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
         {/* LEFT SIDEBAR */}
+
         <aside className="messages-sidebar">
 
+          {/* SIDEBAR HEADER */}
+
           <div className="messages-sidebar-header">
+
             <div>
               <h4>Messages</h4>
-              <span>{connections.length} Connections</span>
+              <span>
+                {connections.length} Connections
+              </span>
             </div>
 
             <button
               type="button"
               className="message-icon-btn"
               title="New message"
+              disabled={connections.length === 0}
               onClick={() => {
                 if (connections.length > 0) {
-                  setSelectedContact(connections[0]);
+                  handleSelectContact(connections[0]);
                 }
               }}
             >
               <i className="bi bi-pencil-square"></i>
             </button>
+
           </div>
 
           {/* SEARCH */}
+
           <div className="messages-search">
+
             <i className="bi bi-search"></i>
 
             <input
               type="text"
               placeholder="Search conversations..."
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={(event) =>
+                setSearchText(event.target.value)
+              }
             />
 
             {searchText && (
@@ -220,26 +397,35 @@ function Messages() {
                 <i className="bi bi-x"></i>
               </button>
             )}
+
+          </div>
+
+          {/* CONNECTION HEADING */}
+
+          <div className="messages-contact-heading">
+            <span>ALL MESSAGES</span>
+            <span>{filteredConnections.length}</span>
           </div>
 
           {/* CONNECTION LIST */}
-          <div className="messages-contact-heading">
-            <span>ALL MESSAGES</span>
-            <span>{connections.length}</span>
-          </div>
 
           <div className="messages-contact-list">
 
             {filteredConnections.length > 0 ? (
-              filteredConnections.map((contact, index) => {
-                const lastMessage = getLastMessage(contact);
 
-                const isActive = matchesRequestAccount(
-                  contact,
-                  activeContact
-                );
+              filteredConnections.map((contact, index) => {
+
+                const lastMessage =
+                  getLastMessage(contact);
+
+                const isActive =
+                  matchesRequestAccount(
+                    contact,
+                    activeContact
+                  );
 
                 return (
+
                   <button
                     key={
                       contact.id ||
@@ -250,7 +436,9 @@ function Messages() {
                     className={`message-contact ${
                       isActive ? "active" : ""
                     }`}
-                    onClick={() => setSelectedContact(contact)}
+                    onClick={() =>
+                      handleSelectContact(contact)
+                    }
                   >
 
                     <div className="message-avatar">
@@ -261,18 +449,24 @@ function Messages() {
                     <div className="message-contact-info">
 
                       <div className="message-contact-top">
+
                         <h6>
-                          {contact.name || "SkillSwap Member"}
+                          {contact.name ||
+                            "SkillSwap Member"}
                         </h6>
 
                         <span>
                           {lastMessage
-                            ? formatTime(lastMessage.createdAt)
+                            ? formatTime(
+                                lastMessage.createdAt
+                              )
                             : ""}
                         </span>
+
                       </div>
 
                       <div className="message-contact-bottom">
+
                         <p>
                           {lastMessage
                             ? lastMessage.text
@@ -286,29 +480,52 @@ function Messages() {
                           ) && (
                             <i className="bi bi-check2-all message-seen"></i>
                           )}
+
                       </div>
 
                     </div>
+
                   </button>
+
                 );
               })
+
             ) : (
+
               <div className="messages-empty-contact">
                 <i className="bi bi-person-x"></i>
-                <p>No connections found</p>
+                <p>
+                  {connections.length === 0
+                    ? "No accepted connections yet"
+                    : "No connections found"}
+                </p>
               </div>
+
             )}
 
           </div>
+
         </aside>
 
         {/* RIGHT CHAT SECTION */}
+
         <main className="messages-chat">
 
+          {error && (
+            <div
+              className="alert alert-danger m-3"
+              role="alert"
+            >
+              {error}
+            </div>
+          )}
+
           {activeContact ? (
+
             <>
 
               {/* CHAT HEADER */}
+
               <div className="chat-header">
 
                 <div className="chat-user-info">
@@ -319,29 +536,43 @@ function Messages() {
                   </div>
 
                   <div>
+
                     <h5>
-                      {activeContact.name || "SkillSwap Member"}
+                      {activeContact.name ||
+                        "SkillSwap Member"}
                     </h5>
 
                     <span>
                       <i className="bi bi-circle-fill"></i>
                       Connected on SkillSwap
                     </span>
+
                   </div>
 
                 </div>
 
                 <div className="chat-header-actions">
 
-                  <button type="button" title="Audio call">
+                  <button
+                    type="button"
+                    title="Audio call"
+                    disabled
+                  >
                     <i className="bi bi-telephone"></i>
                   </button>
 
-                  <button type="button" title="Video call">
+                  <button
+                    type="button"
+                    title="Video call"
+                    disabled
+                  >
                     <i className="bi bi-camera-video"></i>
                   </button>
 
-                  <button type="button" title="More options">
+                  <button
+                    type="button"
+                    title="More options"
+                  >
                     <i className="bi bi-three-dots"></i>
                   </button>
 
@@ -350,10 +581,13 @@ function Messages() {
               </div>
 
               {/* CHAT BODY */}
+
               <div className="chat-body">
 
                 {conversationMessages.length > 0 ? (
+
                   <>
+
                     <div className="chat-date-divider">
                       <span>
                         {formatDate(
@@ -364,81 +598,106 @@ function Messages() {
                       </span>
                     </div>
 
-                    {conversationMessages.map((item, index) => {
-                      const sentByCurrentUser =
-                        matchesRequestAccount(item.from, currentUser);
+                    {conversationMessages.map(
+                      (item, index) => {
 
-                      const previousMessage =
-                        conversationMessages[index - 1];
+                        const sentByCurrentUser =
+                          matchesRequestAccount(
+                            item.from,
+                            currentUser
+                          );
 
-                      const showDate =
-                        previousMessage &&
-                        formatDate(previousMessage.createdAt) !==
-                          formatDate(item.createdAt);
+                        const previousMessage =
+                          conversationMessages[index - 1];
 
-                      return (
-                        <div key={item.id}>
+                        const showDate =
+                          previousMessage &&
+                          formatDate(
+                            previousMessage.createdAt
+                          ) !==
+                            formatDate(item.createdAt);
 
-                          {showDate && (
-                            <div className="chat-date-divider">
-                              <span>
-                                {formatDate(item.createdAt)}
-                              </span>
-                            </div>
-                          )}
+                        return (
 
                           <div
-                            className={`chat-message-row ${
-                              sentByCurrentUser
-                                ? "sent"
-                                : "received"
-                            }`}
+                            key={
+                              item.id ||
+                              item._id ||
+                              `${item.createdAt}-${index}`
+                            }
                           >
 
-                            {!sentByCurrentUser && (
-                              <div className="message-avatar chat-message-avatar">
-                                {getInitials(item.from.name)}
+                            {showDate && (
+                              <div className="chat-date-divider">
+                                <span>
+                                  {formatDate(item.createdAt)}
+                                </span>
                               </div>
                             )}
 
-                            <div className="chat-message-content">
+                            <div
+                              className={`chat-message-row ${
+                                sentByCurrentUser
+                                  ? "sent"
+                                  : "received"
+                              }`}
+                            >
 
                               {!sentByCurrentUser && (
-                                <span className="chat-sender-name">
-                                  {item.from.name}
-                                </span>
+                                <div className="message-avatar chat-message-avatar">
+                                  {getInitials(
+                                    item.from?.name
+                                  )}
+                                </div>
                               )}
 
-                              <div
-                                className={`chat-message-bubble ${
-                                  sentByCurrentUser
-                                    ? "sent-bubble"
-                                    : "received-bubble"
-                                }`}
-                              >
-                                <p>{item.text}</p>
+                              <div className="chat-message-content">
+
+                                {!sentByCurrentUser && (
+                                  <span className="chat-sender-name">
+                                    {item.from?.name ||
+                                      activeContact.name}
+                                  </span>
+                                )}
+
+                                <div
+                                  className={`chat-message-bubble ${
+                                    sentByCurrentUser
+                                      ? "sent-bubble"
+                                      : "received-bubble"
+                                  }`}
+                                >
+                                  <p>{item.text}</p>
+                                </div>
+
+                                <span className="chat-message-time">
+                                  {formatTime(item.createdAt)}
+                                </span>
+
                               </div>
 
-                              <span className="chat-message-time">
-                                {formatTime(item.createdAt)}
-                              </span>
+                              {sentByCurrentUser && (
+                                <div className="message-avatar chat-message-avatar">
+                                  {getInitials(
+                                    currentUser?.name
+                                  )}
+                                </div>
+                              )}
 
                             </div>
-
-                            {sentByCurrentUser && (
-                              <div className="message-avatar chat-message-avatar">
-                                {getInitials(currentUser?.name)}
-                              </div>
-                            )}
 
                           </div>
 
-                        </div>
-                      );
-                    })}
+                        );
+                      }
+                    )}
+
                   </>
+
                 ) : (
+
                   <div className="chat-empty-state">
+
                     <div className="chat-empty-icon">
                       <i className="bi bi-chat-heart"></i>
                     </div>
@@ -446,15 +705,20 @@ function Messages() {
                     <h4>Start a conversation</h4>
 
                     <p>
-                      Say hello to {activeContact.name || "your connection"}.
+                      Say hello to{" "}
+                      {activeContact.name ||
+                        "your connection"}.
                       Start sharing ideas and learning together!
                     </p>
+
                   </div>
+
                 )}
 
               </div>
 
-              {/* MESSAGE INPUT */}
+              {/* MESSAGE INPUT AREA */}
+
               <form
                 className="chat-input-area"
                 onSubmit={sendMessage}
@@ -464,35 +728,58 @@ function Messages() {
 
                   <input
                     type="text"
-                    placeholder={`Message ${activeContact.name || "your connection"}...`}
+                    placeholder={`Message ${
+                      activeContact.name ||
+                      "your connection"
+                    }...`}
                     value={messageText}
                     onChange={(event) =>
                       setMessageText(event.target.value)
                     }
+                    disabled={sending}
+                    autoComplete="off"
                   />
 
                   <button
                     type="submit"
                     className="chat-send-btn"
-                    disabled={!messageText.trim()}
+                    disabled={
+                      !messageText.trim() || sending
+                    }
                   >
-                    <i className="bi bi-send-fill"></i>
-                    <span>Send</span>
+
+                    {sending ? (
+                      <>
+                        <span
+                          className="spinner-border spinner-border-sm"
+                          role="status"
+                        ></span>
+                        <span>Sending...</span>
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-send-fill"></i>
+                        <span>Send</span>
+                      </>
+                    )}
+
                   </button>
 
                 </div>
 
                 <span className="chat-input-hint">
                   <i className="bi bi-info-circle"></i>
-                  Press Send to share your message
+                  Press Enter or click Send to share your message
                 </span>
 
               </form>
 
             </>
+
           ) : (
 
             /* NO CONTACT SELECTED */
+
             <div className="chat-welcome">
 
               <div className="chat-welcome-icon">
@@ -502,8 +789,8 @@ function Messages() {
               <h3>Your Messages</h3>
 
               <p>
-                Select a connection from the sidebar to start
-                chatting and sharing knowledge.
+                Select a connection from the sidebar
+                to start chatting and sharing knowledge.
               </p>
 
               {connections.length === 0 && (

@@ -1,3 +1,4 @@
+
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getMessaging } from "firebase-admin/messaging";
 
@@ -8,12 +9,15 @@ const firebaseConfig = {
 };
 
 const isConfigured = Object.values(firebaseConfig).every(
-  (value) => typeof value === "string" && value.trim() && !value.startsWith("your-")
+  (value) => typeof value === "string" && value.trim()
 );
 
 const app = isConfigured
   ? getApps().find((existingApp) => existingApp.name === "[DEFAULT]") ||
-    initializeApp({ credential: cert(firebaseConfig) })
+    initializeApp({
+      credential: cert(firebaseConfig),
+      projectId: firebaseConfig.projectId,
+    })
   : null;
 
 export const getFirebaseMessaging = () =>
