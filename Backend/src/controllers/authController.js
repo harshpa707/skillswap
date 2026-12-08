@@ -20,7 +20,8 @@ async function registerUser(req, res, Model, role) {
     if (
       typeof name !== "string" ||
       typeof email !== "string" ||
-      typeof skills !== "string" ||
+      (typeof skills !== "string" &&
+        !(role === "Student" && Array.isArray(skills))) ||
       typeof password !== "string"
     ) {
       return res.status(400).json({
@@ -31,7 +32,42 @@ async function registerUser(req, res, Model, role) {
 
     const cleanName = name.trim();
     const cleanEmail = email.trim().toLowerCase();
-    const cleanSkills = skills.trim();
+    const studentSkills =
+      role === "Student"
+        ? (Array.isArray(skills) ? skills : skills.split(","))
+            .map((skill) =>
+              typeof skill === "string" ? skill.trim() : ""
+            )
+            .filter(Boolean)
+        : null;
+
+    if (
+      Array.isArray(skills) &&
+      (skills.length > 5 ||
+        skills.some(
+          (skill) => typeof skill !== "string" || !skill.trim()
+        ))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select up to 5 valid skills.",
+      });
+    }
+
+    if (studentSkills && studentSkills.length > 5) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select up to 5 valid skills.",
+      });
+    }
+
+    const cleanSkills = studentSkills
+      ? [
+          ...new Map(
+            studentSkills.map((skill) => [skill.toLowerCase(), skill])
+          ).values(),
+        ]
+      : skills.trim();
     const cleanContact = typeof contact === "string" ? contact.trim() : "";
 
     if (
@@ -53,7 +89,10 @@ async function registerUser(req, res, Model, role) {
       });
     }
 
-    if (!cleanSkills) {
+    if (
+      (Array.isArray(cleanSkills) && cleanSkills.length === 0) ||
+      (!Array.isArray(cleanSkills) && !cleanSkills)
+    ) {
       return res.status(400).json({
         success: false,
         message: "A skill is required.",

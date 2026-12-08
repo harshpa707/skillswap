@@ -36,9 +36,18 @@ export function serializeAccount(account, { includePrivate = true } = {}) {
     fcmTokens,
     ...fields
   } = account.toObject({ flattenMaps: true });
+  const skills =
+    normalizeRole(account.role) === "student" && Array.isArray(fields.skills)
+      ? fields.skills.flatMap((skill) =>
+          typeof skill === "string"
+            ? skill.split(",").map((item) => item.trim()).filter(Boolean)
+            : []
+        )
+      : fields.skills;
 
   return {
     ...fields,
+    ...(skills !== undefined ? { skills } : {}),
     id: String(_id),
     role: normalizeRole(account.role),
     ...(includePrivate && email ? { email } : {}),

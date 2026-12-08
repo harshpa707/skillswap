@@ -4,6 +4,9 @@ import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import AuthLayout from "../components/AuthLayout";
 import api from "../services/api";
+import { categoryKeywords } from "../utils/categoryKeywords";
+
+const allSkills = [...new Set(Object.values(categoryKeywords).flat())];
 
 function StudentSignup() {
   const navigate = useNavigate();
@@ -11,13 +14,21 @@ function StudentSignup() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
-    skills: "",
+    skills: [],
     contact: "",
     password: "",
     confirmPassword: "",
   });
 
   const [errors, setErrors] = useState({});
+  const [showSkills, setShowSkills] = useState(false);
+  const [skillSearch, setSkillSearch] = useState("");
+
+  const filteredSkills = allSkills.filter(
+    (skill) =>
+      skill.toLowerCase().includes(skillSearch.toLowerCase()) &&
+      !formData.skills.includes(skill)
+  );
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -35,13 +46,39 @@ function StudentSignup() {
     setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
+  const handleSkillSelect = (skill) => {
+    if (formData.skills.length >= 5) {
+      Swal.fire({
+        icon: "warning",
+        title: "Maximum 5 Skills",
+        text: "You can select only 5 skills.",
+        confirmButtonColor: "#ff6900",
+      });
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      skills: [...prev.skills, skill],
+    }));
+    setErrors((prev) => ({ ...prev, skills: "" }));
+    setSkillSearch("");
+  };
+
+  const removeSkill = (skillToRemove) => {
+    setFormData((prev) => ({
+      ...prev,
+      skills: prev.skills.filter((skill) => skill !== skillToRemove),
+    }));
+    setErrors((prev) => ({ ...prev, skills: "" }));
+  };
+
   const handleSignup = async (event) => {
     event.preventDefault();
 
     const newErrors = {};
     const name = formData.name.trim();
     const email = formData.email.trim().toLowerCase();
-    const skills = formData.skills.trim();
     const contact = formData.contact.trim();
     const contactDigits = contact.replace(/\D/g, "");
 
@@ -59,8 +96,8 @@ function StudentSignup() {
       newErrors.email = "Enter a valid email address.";
     }
 
-    if (!skills) {
-      newErrors.skills = "Please enter a skill you want to learn.";
+    if (formData.skills.length === 0) {
+      newErrors.skills = "Please select at least one skill.";
     }
 
     if (!contact) {
@@ -95,13 +132,13 @@ function StudentSignup() {
     }
 
     try {
-const response = await api.post("/auth/student/signup", {
-  name,
-  email,
-  skills,
-  contact,
-  password: formData.password,
-});
+      const response = await api.post("/auth/student/signup", {
+        name,
+        email,
+        skills: formData.skills,
+        contact,
+        password: formData.password,
+      });
 
       if (response.data.success) {
         await Swal.fire({
@@ -160,15 +197,70 @@ const response = await api.post("/auth/student/signup", {
         </div>
         {errors.email && <span className="error-message">{errors.email}</span>}
 
-        <div className="input-group-custom">
-          <i className="bi bi-lightbulb"></i>
-          <input
-            type="text"
-            name="skills"
-            placeholder="What skill do you want to learn?"
-            value={formData.skills}
-            onChange={handleChange}
-          />
+        <div
+          className="student-skill-picker"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setShowSkills(false);
+            }
+          }}
+        >
+          <div className="input-group-custom skill-input-wrapper">
+            <i className="bi bi-lightbulb"></i>
+            <input
+              type="text"
+              placeholder="What skills do you want to learn?"
+              value={skillSearch}
+              onFocus={() => setShowSkills(true)}
+              onChange={(event) => {
+                setSkillSearch(event.target.value);
+                setShowSkills(true);
+              }}
+              autoComplete="off"
+              aria-label="Search skills to learn"
+              aria-expanded={showSkills}
+              aria-controls="student-skill-dropdown"
+            />
+          </div>
+
+          <div className="selected-skills">
+            {formData.skills.map((skill) => (
+              <span className="skill-tag" key={skill}>
+                {skill}
+                <button
+                  type="button"
+                  onClick={() => removeSkill(skill)}
+                  aria-label={`Remove ${skill}`}
+                >
+                  &times;
+                </button>
+              </span>
+            ))}
+          </div>
+
+          {showSkills && (
+            <div className="skill-dropdown" id="student-skill-dropdown">
+              {filteredSkills.length > 0 ? (
+                filteredSkills.map((skill) => (
+                  <button
+                    type="button"
+                    key={skill}
+                    className="skill-option"
+                    onClick={() => handleSkillSelect(skill)}
+                  >
+                    {skill}
+                    <i className="bi bi-plus-circle" aria-hidden="true"></i>
+                  </button>
+                ))
+              ) : (
+                <p>No skills found.</p>
+              )}
+            </div>
+          )}
+
+          <p className="skill-limit">
+            Select up to 5 skills ({formData.skills.length}/5)
+          </p>
         </div>
         {errors.skills && <span className="error-message">{errors.skills}</span>}
 

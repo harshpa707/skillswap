@@ -194,13 +194,31 @@ export const updateCurrentUser = async (req, res) => {
     }
 
     if (updates.skills !== undefined) {
-      if (typeof updates.skills !== "string") {
+      const skills = Array.isArray(updates.skills)
+        ? updates.skills
+        : typeof updates.skills === "string"
+          ? updates.skills.split(",")
+          : null;
+
+      if (!skills || skills.some((skill) => typeof skill !== "string")) {
         return res.status(400).json({
           success: false,
-          message: "Skills must be a comma-separated string.",
+          message: "Skills must be an array or comma-separated string.",
         });
       }
-      updates.skills = updates.skills.trim();
+
+      const cleanSkills = [
+        ...new Map(
+          skills
+            .map((skill) => skill.trim())
+            .filter(Boolean)
+            .map((skill) => [skill.toLowerCase(), skill])
+        ).values(),
+      ];
+      updates.skills =
+        normalizeRole(req.user.role) === "student"
+          ? cleanSkills
+          : cleanSkills.join(", ");
     }
 
     if (updates.projects !== undefined) {

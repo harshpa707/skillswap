@@ -5,34 +5,7 @@ import Swal from "sweetalert2";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 import { matchesRequestAccount } from "../utils/skillRequests";
-
-const categoryKeywords = {
-  programming: [
-    "programming", "software", "coding", "developer", "development",
-    "react", "javascript", "typescript", "node", "mern", "mean",
-    "python", "java", "c++", "c#", ".net", "php", "ruby", "golang",
-    "rust", "html", "css", "sql", "mongodb", "database", "frontend",
-    "backend", "full stack", "web development", "app development",
-  ],
-  photography: [
-    "photography", "photographer", "photo editing", "camera", "portrait",
-    "lighting", "wedding photography", "product photography",
-    "mobile photography", "video editing", "videography", "premiere",
-  ],
-  business: [
-    "business", "entrepreneurship", "strategy", "finance", "financial",
-    "leadership", "management", "project management", "communication",
-  ],
-  marketing: [
-    "marketing", "seo", "social media", "advertising", "ads", "content marketing",
-    "email marketing", "google ads", "ppc", "campaign", "branding",
-  ],
-  design: [
-    "design", "ui/ux", "figma", "photoshop", "illustrator", "canva",
-    "graphics", "logo", "animation", "typography", "visual", "motion graphics",
-    "web design",
-  ],
-};
+import { categoryKeywords } from "../utils/categoryKeywords";
 
 function getUserSkills(user) {
   if (Array.isArray(user.skills)) {
@@ -56,7 +29,9 @@ function matchesCategory(skill, user, category) {
 
   const keywords = categoryKeywords[category] || [];
   const normalizedSkill = skill.toLowerCase();
-  return keywords.some((keyword) => normalizedSkill.includes(keyword));
+  return keywords.some((keyword) =>
+    normalizedSkill.includes(keyword.toLowerCase())
+  );
 }
 
 function SkillCategoryPage({

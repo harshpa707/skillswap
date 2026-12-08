@@ -755,6 +755,102 @@ body {
   color: #7c8294;
 }
 
+.student-skill-picker {
+  margin-bottom: 15px;
+}
+
+.student-skill-picker .input-group-custom {
+  margin-bottom: 10px;
+}
+
+.skill-input-wrapper {
+  position: relative;
+}
+
+.selected-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.skill-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #fff0e6;
+  color: #ff6900;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.skill-tag button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ff6900;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.skill-tag button:hover {
+  background: #ffd8c1;
+}
+
+.skill-dropdown {
+  max-height: 200px;
+  margin: 5px 0 8px;
+  overflow-y: auto;
+  border: 1px solid #dddddd;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+}
+
+.skill-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 15px;
+  border: 0;
+  border-bottom: 1px solid #eeeeee;
+  background: #ffffff;
+  color: #343a50;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.skill-option:hover,
+.skill-option:focus-visible {
+  background: #fff0e6;
+  color: #ff6900;
+}
+
+.skill-dropdown > p {
+  margin: 0;
+  padding: 10px 12px;
+  color: #7c8294;
+  font-size: 13px;
+}
+
+.skill-limit {
+  margin: 5px 0 0;
+  color: #777777;
+  font-size: 12px;
+}
+
 .form-options {
   display: flex;
   justify-content: space-between;
@@ -4240,12 +4336,15 @@ a {
 }
 
 .student-category-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   gap: 12px;
 }
 
 .student-home .student-category-card {
+  flex: 0 0 calc(25% - 9px);
+  min-width: 0;
   height: 120px;
   gap: 12px;
   border: 1px solid #ffffff;
@@ -4279,6 +4378,12 @@ a {
 
 .student-home .student-category-card p {
   font-size: 12px;
+}
+
+@media (max-width: 991px) {
+  .student-home .student-category-card {
+    flex-basis: calc(33.333% - 8px);
+  }
 }
 
 .student-teachers {
@@ -4458,6 +4563,7 @@ a {
   }
 
   .student-home .student-category-card {
+    flex-basis: calc(50% - 3px);
     height: 80px;
     gap: 7px;
   }
@@ -4469,7 +4575,7 @@ a {
   }
 
   .student-home .student-category-card p {
-    font-size: 7px;
+    font-size: 10px;
   }
 
   .student-home .student-categories {

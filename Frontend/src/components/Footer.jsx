@@ -77,7 +77,7 @@ function Footer() {
         <div className="footer-bottom">
           <span>© 2025 SkillSwap. All rights reserved.</span>
 
-          <span>Made with ❤️ for learners</span>
+          <span>Made with ❤️ for Harsh</span>
         </div>
       </Container>
     </footer>

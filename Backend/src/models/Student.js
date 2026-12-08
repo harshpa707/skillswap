@@ -20,9 +20,8 @@ const studentSchema = new mongoose.Schema(
     },
 
     skills: {
-      type: String,
-      default: "",
-      trim: true,
+      type: [String],
+      default: [],
     },
 
     contact: {
