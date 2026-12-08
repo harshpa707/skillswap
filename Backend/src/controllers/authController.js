@@ -163,6 +163,13 @@ export const login = async (req, res) => {
       });
     }
 
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been blocked. Please contact support.",
+      });
+    }
+
     if (!process.env.JWT_SECRET) {
       throw new Error("JWT_SECRET is missing in environment variables.");
     }

@@ -3,6 +3,7 @@ import SkillMessage from "../models/SkillMessage.js";
 import SkillRequest from "../models/SkillRequest.js";
 import { findAccount, normalizeRole } from "../utils/accounts.js";
 import { notifyUser } from "../utils/pushNotifications.js";
+import { getUserRoom } from "../sockets/sockets.js";
 
 function toIdentity(account) {
   return {
@@ -122,6 +123,14 @@ export const createMessage = async (req, res) => {
       toRole,
       text: cleanText,
     });
+    const serializedMessage = await serializeMessage(message);
+    const io = req.app.get("io");
+
+    if (io) {
+      io.to(getUserRoom(fromId, fromRole))
+        .to(getUserRoom(recipientId, toRole))
+        .emit("message:new", serializedMessage);
+    }
 
     await notifyUser({
       id: recipientId,
@@ -133,7 +142,7 @@ export const createMessage = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: await serializeMessage(message),
+      message: serializedMessage,
     });
   } catch (error) {
     console.error("Unable to send message:", error);

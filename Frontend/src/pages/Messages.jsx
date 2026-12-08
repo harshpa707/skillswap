@@ -9,6 +9,22 @@ import {
   matchesRequestAccount,
 } from "../utils/skillRequests";
 
+function mergeMessages(currentMessages, incomingMessages) {
+  const messagesById = new Map(
+    currentMessages.map((message) => [message.id, message])
+  );
+
+  incomingMessages.forEach((message) => {
+    if (message?.id) messagesById.set(message.id, message);
+  });
+
+  return Array.from(messagesById.values()).sort(
+    (first, second) =>
+      new Date(first.createdAt).getTime() -
+      new Date(second.createdAt).getTime()
+  );
+}
+
 // Get initials from name
 const getInitials = (name = "User") => {
   return name
@@ -56,13 +72,14 @@ const formatDate = (date) => {
 };
 
 function Messages() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, connectSocket } = useAuth();
 
   // States
   const [requests, setRequests] = useState([]);
   const [messages, setMessages] = useState([]);
 
   const [selectedContact, setSelectedContact] = useState(null);
+  const [showMobileContacts, setShowMobileContacts] = useState(false);
   const [messageText, setMessageText] = useState("");
   const [searchText, setSearchText] = useState("");
 
@@ -94,8 +111,11 @@ function Messages() {
           requestsResponse.data.requests || []
         );
 
-        setMessages(
-          messagesResponse.data.messages || []
+        setMessages((currentMessages) =>
+          mergeMessages(
+            currentMessages,
+            messagesResponse.data.messages || []
+          )
         );
       } catch (err) {
         console.error("Unable to load messages:", err);
@@ -119,6 +139,59 @@ function Messages() {
       ignore = true;
     };
   }, []);
+
+  useEffect(() => {
+    const socket = connectSocket();
+    if (!socket) return undefined;
+
+    const receiveMessage = (message) => {
+      if (
+        !message?.id ||
+        (!matchesRequestAccount(message.from, currentUser) &&
+          !matchesRequestAccount(message.to, currentUser))
+      ) {
+        return;
+      }
+
+      setMessages((currentMessages) =>
+        mergeMessages(currentMessages, [message])
+      );
+    };
+
+    let hasConnected = socket.connected;
+    const syncAfterReconnect = () => {
+      if (!hasConnected) {
+        hasConnected = true;
+        return;
+      }
+
+      api
+        .get("/messages")
+        .then(({ data }) => {
+          setMessages((currentMessages) =>
+            mergeMessages(
+              currentMessages,
+              Array.isArray(data.messages) ? data.messages : []
+            )
+          );
+        })
+        .catch((syncError) => {
+          console.error("Unable to sync messages after reconnect:", syncError);
+          setError(
+            syncError.response?.data?.message ||
+              "Unable to refresh your messages."
+          );
+        });
+    };
+
+    socket.on("message:new", receiveMessage);
+    socket.on("connect", syncAfterReconnect);
+
+    return () => {
+      socket.off("message:new", receiveMessage);
+      socket.off("connect", syncAfterReconnect);
+    };
+  }, [connectSocket, currentUser]);
 
   // ----------------------------------
   // ACCEPTED CONNECTIONS
@@ -290,11 +363,9 @@ function Messages() {
         );
       }
 
-      // Update conversation immediately
-      setMessages((previousMessages) => [
-        ...previousMessages,
-        data.message,
-      ]);
+      setMessages((previousMessages) =>
+        mergeMessages(previousMessages, [data.message])
+      );
 
       setMessageText("");
     } catch (err) {
@@ -317,6 +388,7 @@ function Messages() {
   const handleSelectContact = (contact) => {
     setSelectedContact(contact);
     setMessageText("");
+    setShowMobileContacts(false);
   };
 
   // ----------------------------------
@@ -341,7 +413,11 @@ function Messages() {
   return (
     <DashboardPageLayout title="Messages">
 
-      <section className="messages-page">
+      <section
+        className={`messages-page ${
+          activeContact ? "has-active-contact" : ""
+        } ${showMobileContacts ? "mobile-contacts-open" : ""}`}
+      >
 
         {/* LEFT SIDEBAR */}
 
@@ -527,6 +603,16 @@ function Messages() {
               {/* CHAT HEADER */}
 
               <div className="chat-header">
+
+                <button
+                  type="button"
+                  className="mobile-chat-back"
+                  onClick={() => setShowMobileContacts(true)}
+                  aria-label="Back to conversations"
+                  title="Back to conversations"
+                >
+                  <i className="bi bi-arrow-left" aria-hidden="true"></i>
+                </button>
 
                 <div className="chat-user-info">
 

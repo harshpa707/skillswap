@@ -259,6 +259,16 @@ function Explore() {
     });
   };
 
+  const openProfile = (skill) => {
+    if (!skill.teacherId || !skill.teacherRole) return;
+
+    navigate(
+      `/profile/${encodeURIComponent(skill.teacherRole)}/${encodeURIComponent(
+        skill.teacherId
+      )}`
+    );
+  };
+
   return (
     <>
       <Navbar_section />
@@ -349,7 +359,22 @@ function Explore() {
                     requestStatus === "Accepted";
 
                   return (
-                  <div className="skill-card" key={skill.id}>
+                  <div
+                    className="skill-card"
+                    key={skill.id}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`View ${skill.teacher}'s profile`}
+                    onClick={() => openProfile(skill)}
+                    onKeyDown={(event) => {
+                      if (event.target !== event.currentTarget) return;
+
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openProfile(skill);
+                      }
+                    }}
+                  >
 
                     <div
                       className="skill-image"
@@ -379,7 +404,10 @@ function Explore() {
                             ? "favorited"
                             : ""
                         }`}
-                        onClick={() => toggleFavorite(skill.id)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleFavorite(skill.id);
+                        }}
                         aria-label="Toggle favorite"
                         aria-pressed={favorites.includes(skill.id)}
                       >
@@ -424,7 +452,10 @@ function Explore() {
                       <div className="skill-card-footer">
                         <button
                           disabled={isRequestInProgress}
-                          onClick={() => sendRequest(skill)}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            sendRequest(skill);
+                          }}
                         >
                           <i
                             className={`bi ${

@@ -1,22 +1,7 @@
 
-import { useState } from "react";
-import { Button, Container, Form } from "react-bootstrap";
+import { Container } from "react-bootstrap";
 
 function Footer() {
-  const [email, setEmail] = useState("");
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-
-    if (!email.trim()) return;
-
-    console.log("Newsletter Email:", email);
-
-    alert("Thank you for subscribing!");
-
-    setEmail("");
-  };
-
   return (
     <footer className="site-footer" id="footer">
       <Container>
@@ -84,36 +69,6 @@ function Footer() {
             <a href="#footer">Blog</a>
             <a href="#footer">Terms & Conditions</a>
             <a href="#footer">Privacy Policy</a>
-          </div>
-
-          {/* Newsletter */}
-          <div className="newsletter">
-            <h3>Subscribe Newsletter</h3>
-
-            <p>
-              Get the latest updates and skill tips.
-            </p>
-
-            <Form
-              className="newsletter-form"
-              onSubmit={handleSubscribe}
-            >
-              <Form.Control
-                type="email"
-                placeholder="Enter your email"
-                aria-label="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-
-              <Button
-                className="orange-btn"
-                type="submit"
-              >
-                Subscribe
-              </Button>
-            </Form>
           </div>
 
         </div>

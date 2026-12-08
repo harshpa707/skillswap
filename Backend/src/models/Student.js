@@ -46,6 +46,10 @@ const studentSchema = new mongoose.Schema(
       default: "Student",
       immutable: true,
     },
+    isBlocked: {
+      type: Boolean,
+      default: false,
+    },
 
     bio: { 
       type: String, default: "", trim: true },
@@ -59,6 +63,7 @@ const studentSchema = new mongoose.Schema(
     projectLink: { type: String, default: "", trim: true },
     linkedinUrl: { type: String, default: "", trim: true },
     profileImage: { type: String, default: "" },
+    profileCoverImage: { type: String, default: "" },
     cvData: { type: String, default: "" },
     cvFileName: { type: String, default: "", trim: true },
     skillLevels: { type: Map, of: String, default: {} },

@@ -1,5 +1,4 @@
 
-import teacherPortrait from "../assets/shraddha.jpg";
 import studentHero from "../assets/Learn, Grow,Success.png";
 import { useNavigate } from "react-router-dom";
 
@@ -9,9 +8,6 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
   const handleExplore = () => {
     navigate("/#categories");
   };
-
-  // Select Hero Image
-  const heroImage = teacherMode ? teacherPortrait : studentHero;
 
   return (
     <section
@@ -28,7 +24,11 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
         <div className="row align-items-center">
 
           {/* Left Content */}
-          <div className="col-lg-6 hero-content">
+          <div
+            className={`${
+              teacherMode ? "col-12" : "col-lg-6"
+            } hero-content`}
+          >
 
             {studentMode ? (
               <>
@@ -139,25 +139,19 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
           </div>
 
           {/* Right Illustration */}
-          <div
-            className={`col-lg-6 hero-image-section${
-              studentMode
-                ? " student-hero-image"
-                : teacherMode
-                ? " teacher-hero-image"
-                : ""
-            }`}
-          >
-            <img
-              src={heroImage}
-              alt={
-                teacherMode
-                  ? "SkillSwap teacher"
-                  : "SkillSwap student learning and sharing skills"
-              }
-              className="hero-image"
-            />
-          </div>
+          {!teacherMode && (
+            <div
+              className={`col-lg-6 hero-image-section${
+                studentMode ? " student-hero-image" : ""
+              }`}
+            >
+              <img
+                src={studentHero}
+                alt="SkillSwap student learning and sharing skills"
+                className="hero-image"
+              />
+            </div>
+          )}
 
         </div>
       </div>

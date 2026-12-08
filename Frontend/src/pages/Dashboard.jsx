@@ -1,18 +1,19 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import DashboardTopbar from "../components/DashboardTopbar";
-import Navbar_section from "../components/Navbar_section";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+import DashboardPageLayout from "../components/DashboardPageLayout";
 import {
   getAcceptedConnections,
   getPendingRequestsForUser,
 } from "../utils/skillRequests";
 
 function Dashboard() {
-  const [showConnections, setShowConnections] = useState(false);
   const { user: currentUser } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const showConnections = location.hash === "#my-connections-panel";
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState("");
   const mySkills = useMemo(() => {
@@ -48,6 +49,26 @@ function Dashboard() {
     };
   }, []);
 
+  useEffect(() => {
+    if (showConnections && location.hash === "#my-connections-panel") {
+      document
+        .getElementById("my-connections-panel")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [location.hash, showConnections]);
+
+  const toggleConnections = () => {
+    const shouldShowConnections = !showConnections;
+    navigate(
+      {
+        pathname: location.pathname,
+        search: location.search,
+        hash: shouldShowConnections ? "#my-connections-panel" : "",
+      },
+      { replace: true }
+    );
+  };
+
   const connections = useMemo(
     () => getAcceptedConnections(requests, currentUser),
     [currentUser, requests]
@@ -79,31 +100,22 @@ function Dashboard() {
   ];
 
   return (
-    <>
-      <Navbar_section />
-      <div className="dashboard-wrapper">
-
-      {/* Main Content */}
-      <main className="dashboard-main container">
-
-        {/* Top Navbar */}
-        <DashboardTopbar />
- 
-        {/* Dashboard Content */}
-        <div className="dashboard-content container">
+    <DashboardPageLayout title="Dashboard">
           {error && <div className="alert alert-danger" role="alert">{error}</div>}
 
-          {/* Welcome */}
-          <section className="welcome-section">
-            <h2>
-              Welcome back, {currentUser?.name || "User"}!
-              <span> </span>
-            </h2>
+          <div className="dashboard-welcome-row">
+            <section className="welcome-section">
+              <h2>Welcome back, {currentUser?.name || "User"}!</h2>
+              <p>Keep learning, keep sharing!</p>
+            </section>
 
-            <p>Keep learning, keep sharing!</p>
-          </section>
+            <div className="dashboard-search">
+              <i className="bi bi-search"></i>
+              <input type="text" placeholder="Search skills..." />
+            </div>
+          </div>
 
-          {/* Statistics Cards */}
+
           <section className="dashboard-stats">
             {stats.map((item) => {
               const content = (
@@ -131,9 +143,7 @@ function Dashboard() {
                   className="stat-card stat-card-button"
                   key={item.title}
                   type="button"
-                  onClick={() =>
-                    setShowConnections((isVisible) => !isVisible)
-                  }
+                  onClick={toggleConnections}
                   aria-expanded={showConnections}
                   aria-controls="my-connections-panel"
                 >
@@ -193,10 +203,7 @@ function Dashboard() {
             </section>
           )}
 
-        </div>
-      </main>
-      </div>
-    </>
+    </DashboardPageLayout>
   );
 }
 

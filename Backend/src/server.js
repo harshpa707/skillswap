@@ -1,6 +1,7 @@
 
 import "dotenv/config";
 import express from "express";
+import http from "http";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
@@ -11,6 +12,9 @@ import requestRoutes from "./routes/requestRoutes.js";
 import messageRoutes from "./routes/messageRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import env from "./config/env.js";
+import adminRoutes from "./routes/adminRoutes.js";
+
+import { initializeSocket } from "../src/sockets/sockets.js";
 
 const app = express();
 
@@ -28,6 +32,7 @@ const allowedOrigins = [
     })
     .filter(Boolean),
 ];
+
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -46,11 +51,20 @@ app.use(
 app.use(express.json({ limit: "4mb" }));
 app.use(cookieParser());
 
+// Existing API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/requests", requestRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/admin", adminRoutes);
+const server = http.createServer(app);
+
+// Initialize Socket.IO
+const io = initializeSocket(server, allowedOrigins);
+
+// Make io available inside controllers
+app.set("io", io);
 
 const PORT = process.env.PORT || 5000;
 
@@ -58,8 +72,9 @@ const startServer = async () => {
   try {
     await connectDB();
 
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
+      console.log("Socket.IO server initialized");
       console.log("Allowed origins:", allowedOrigins);
     });
   } catch (error) {

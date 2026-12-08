@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { io } from "socket.io-client";
 import api from "../services/api";
 import { AuthContext } from "./authContext";
 import { listenForNotifications } from "../services/notificationService";
@@ -7,6 +8,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
+  const socketRef = useRef(null);
 
   const refreshUser = useCallback(async () => {
     setLoading(true);
@@ -59,6 +61,31 @@ export function AuthProvider({ children }) {
       });
   }, [refreshUser]);
 
+  const connectSocket = useCallback(() => {
+    if (!user?.id || !user?.role) return null;
+    if (socketRef.current) return socketRef.current;
+
+    const socketUrl = new URL(
+      api.defaults.baseURL || "/api",
+      window.location.origin
+    ).origin;
+    const connection = io(socketUrl, { withCredentials: true });
+    const handleConnectError = (error) => {
+      console.error("Unable to connect to chat:", error.message);
+    };
+
+    connection.on("connect_error", handleConnectError);
+    socketRef.current = connection;
+    return connection;
+  }, [user?.id, user?.role]);
+
+  useEffect(() => {
+    return () => {
+      socketRef.current?.disconnect();
+      socketRef.current = null;
+    };
+  }, [user?.id, user?.role]);
+
   useEffect(() => {
     if (!user || user.settings?.notifications === false) return undefined;
 
@@ -100,7 +127,15 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, setUser, loading, authError, refreshUser, logout }}
+      value={{
+        user,
+        setUser,
+        loading,
+        authError,
+        refreshUser,
+        logout,
+        connectSocket,
+      }}
     >
       {children}
     </AuthContext.Provider>

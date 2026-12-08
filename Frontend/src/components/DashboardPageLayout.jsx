@@ -1,21 +1,133 @@
 
-import DashboardTopbar from "./DashboardTopbar";
+import { useState } from "react";
 import Navbar_section from "./Navbar_section";
+import { Link, NavLink } from "react-router-dom";
+import { useAuth } from "../auth/useAuth";
 
 function DashboardPageLayout({ title, children }) {
+  const { user: currentUser } = useAuth();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const closeSidebar = () => setIsSidebarOpen(false);
+
   return (
     <>
       <Navbar_section />
       <div className="dashboard-wrapper">
+        {isSidebarOpen && (
+          <button
+            type="button"
+            className="dashboard-overlay"
+            onClick={closeSidebar}
+            aria-label="Close dashboard navigation"
+          />
+        )}
+        <aside
+          id="dashboardSidebar"
+          className={`dashboard-sidebar${isSidebarOpen ? " sidebar-open" : ""}`}
+          aria-label="Dashboard sidebar"
+        >
+          <Link className="dashboard-logo" to="/dashboard" onClick={closeSidebar}>
+            <span className="logo-icon">
+              <i className="bi bi-arrow-left-right"></i>
+            </span>
+            <span>Skill<span>Swap</span></span>
+          </Link>
 
-      <main className="dashboard-main container">
-        <DashboardTopbar />
+          <nav className="dashboard-nav">
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
+              to="/dashboard"
+              onClick={closeSidebar}
+              end
+            >
+              <i className="bi bi-grid-fill"></i>
+              <span>Dashboard</span>
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
+              to="/my-skills"
+              onClick={closeSidebar}
+            >
+              <i className="bi bi-book-half"></i>
+              <span>My Skills</span>
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
+              to="/requests"
+              onClick={closeSidebar}
+            >
+              <i className="bi bi-arrow-left-right"></i>
+              <span>Requests</span>
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
+              to="/dashboard#my-connections-panel"
+              onClick={closeSidebar}
+            >
+              <i className="bi bi-people-fill"></i>
+              <span>Connections</span>
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
+              to="/messages"
+              onClick={closeSidebar}
+            >
+              <i className="bi bi-chat-dots-fill"></i>
+              <span>Messages</span>
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
+              to="/settings"
+              onClick={closeSidebar}
+            >
+              <i className="bi bi-gear-fill"></i>
+              <span>Settings</span>
+            </NavLink>
+          </nav>
 
-        <div className="dashboard-content container">
-          <h5 className="mb-3">{title}</h5>
-          {children}
-        </div>
-      </main>
+          <Link
+            className="sidebar-bottom-profile"
+            to="/profile"
+            onClick={closeSidebar}
+          >
+            <i className="bi bi-person-circle sidebar-profile-icon"></i>
+            <span className="sidebar-profile-info">
+              <strong>{currentUser?.name || "My Profile"}</strong>
+              <small>{currentUser?.email || "View profile"}</small>
+            </span>
+          </Link>
+        </aside>
+
+        <main className="dashboard-main container">
+          <div className="dashboard-content container">
+            <div className="dashboard-page-heading">
+              <button
+                type="button"
+                className="dashboard-menu-toggle"
+                onClick={() => setIsSidebarOpen((open) => !open)}
+                aria-controls="dashboardSidebar"
+                aria-expanded={isSidebarOpen}
+                aria-label={isSidebarOpen ? "Close menu" : "Open menu"}
+              >
+                <i className="bi bi-list" aria-hidden="true"></i>
+              </button>
+              <h5>{title}</h5>
+            </div>
+            {children}
+          </div>
+        </main>
       </div>
     </>
   );

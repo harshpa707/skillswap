@@ -3,9 +3,9 @@ import env from "./env.js";
 
 const connectDB = async () => {
   try {
-    await mongoose.connect(env.MONGO_URI,{
-        dbName: "SkillSwap",
-    });
+ await mongoose.connect(process.env.MONGO_URI, {
+  dbName: "SkillSwap",
+});
 
     console.log("MongoDB Connected Successfully");
   } catch (error) {

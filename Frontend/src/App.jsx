@@ -14,7 +14,14 @@ import Requests from "./pages/Requests";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
 import Explore from "./pages/Explore";
+import PublicProfile from "./pages/PublicProfile";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AdminProtectedRoute from "./admin/AdminProtectedRoute";
+import AdminLayout from "./admin/AdminLayout";
+import AdminLogin from "./admin/AdminLogin";
+import AdminDashboard from "./admin/AdminDashboard";
+import AdminUsers from "./admin/AdminUsers";
+import AdminRequests from "./admin/AdminRequests";
 
 function App() {
   return (
@@ -89,6 +96,11 @@ function App() {
         }
       />
 
+      <Route
+        path="/profile/:role/:id"
+        element={<PublicProfile />}
+      />
+
   
       <Route
         path="/settings"
@@ -98,6 +110,22 @@ function App() {
           </ProtectedRoute>
         }
       />
+
+      <Route path="/admin/login" element={<AdminLogin />} />
+
+      <Route element={<AdminProtectedRoute />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            index
+            element={<Navigate to="/admin/dashboard" replace />}
+          />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="students" element={<AdminUsers role="student" />} />
+          <Route path="teachers" element={<AdminUsers role="teacher" />} />
+          <Route path="requests" element={<AdminRequests />} />
+        </Route>
+      </Route>
 
       <Route
         path="*"

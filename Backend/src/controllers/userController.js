@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Student from "../models/Student.js";
 import Teacher from "../models/Teacher.js";
 import {
@@ -23,6 +24,7 @@ const profileFields = new Set([
   "projectLink",
   "linkedinUrl",
   "profileImage",
+  "profileCoverImage",
   "cvData",
   "cvFileName",
   "skillLevels",
@@ -32,10 +34,10 @@ export const listUsers = async (req, res) => {
   try {
     const [students, teachers] = await Promise.all([
       Student.find()
-        .select("-password -email -contact -cvData -cvFileName -settings")
+        .select("-password -email -contact -cvData -cvFileName -settings -profileCoverImage")
         .limit(500),
       Teacher.find()
-        .select("-password -email -contact -cvData -cvFileName -settings")
+        .select("-password -email -contact -cvData -cvFileName -settings -profileCoverImage")
         .limit(500),
     ]);
 
@@ -50,6 +52,39 @@ export const listUsers = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to load community profiles.",
+    });
+  }
+};
+
+export const getPublicProfile = async (req, res) => {
+  const Model = modelForRole(req.params.role);
+  if (!Model || !mongoose.isValidObjectId(req.params.id)) {
+    return res.status(404).json({
+      success: false,
+      message: "Profile not found.",
+    });
+  }
+
+  try {
+    const user = await Model.findById(req.params.id).select(
+      "-password -email -contact -cvData -cvFileName -settings -fcmTokens"
+    );
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Profile not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      user: serializeAccount(user, { includePrivate: false }),
+    });
+  } catch (error) {
+    console.error("Unable to load public profile:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load this profile.",
     });
   }
 };
@@ -168,6 +203,29 @@ export const updateCurrentUser = async (req, res) => {
       updates.skills = updates.skills.trim();
     }
 
+    if (updates.projects !== undefined) {
+      if (
+        typeof updates.projects !== "string" ||
+        updates.projects.length > 1000
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Projects must be 1000 characters or fewer.",
+        });
+      }
+      updates.projects = updates.projects.trim();
+    }
+
+    if (updates.bio !== undefined) {
+      if (typeof updates.bio !== "string" || updates.bio.length > 200) {
+        return res.status(400).json({
+          success: false,
+          message: "About Me must be 200 characters or fewer.",
+        });
+      }
+      updates.bio = updates.bio.trim();
+    }
+
     if (updates.skillLevels !== undefined) {
       if (
         !updates.skillLevels ||
@@ -194,6 +252,22 @@ export const updateCurrentUser = async (req, res) => {
         return res.status(400).json({
           success: false,
           message: "Profile image is invalid or too large.",
+        });
+      }
+    }
+
+    if (updates.profileCoverImage !== undefined) {
+      if (
+        typeof updates.profileCoverImage !== "string" ||
+        updates.profileCoverImage.length > 1_500_000 ||
+        (updates.profileCoverImage &&
+          !/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(
+            updates.profileCoverImage
+          ))
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Cover image is invalid or too large.",
         });
       }
     }
