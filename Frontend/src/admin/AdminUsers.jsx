@@ -1,33 +1,69 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 import "./Admin.css";
 
 function AdminUsers({ role = "" }) {
+  const content = useSiteContent();
+  const [searchParams] = useSearchParams();
+  const blockedOnly = searchParams.get("blocked") === "true";
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const title = role
-    ? `${role.charAt(0).toUpperCase()}${role.slice(1)} Management`
-    : "All Users";
+  const title = blockedOnly
+    ? content.admin_blocked_users_title ?? "Blocked Users"
+    : role
+      ? `${role.charAt(0).toUpperCase()}${role.slice(1)} Management`
+      : content.admin_users_title ?? "All Users";
 
-  const fetchUsers = async () => {
+  const loadUsers = useCallback(async (searchTerm) => {
+    const params = {};
+
+    if (role) params.role = role;
+    if (blockedOnly) params.blocked = "true";
+    if (searchTerm.trim()) params.search = searchTerm.trim();
+
+    const { data } = await api.get("/admin/users", { params });
+    return data.users || [];
+  }, [blockedOnly, role]);
+
+  useEffect(() => {
+    let active = true;
+
+    loadUsers("")
+      .then((loadedUsers) => {
+        if (active) {
+          setUsers(loadedUsers);
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            err.response?.data?.message ||
+              "Unable to fetch users."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loadUsers]);
+
+  const fetchUsers = async (searchTerm) => {
     setLoading(true);
     setError("");
 
     try {
-      const params = {};
-
-      if (role) params.role = role;
-      if (search.trim()) params.search = search.trim();
-
-      const { data } = await api.get("/admin/users", {
-        params,
-      });
-
-      setUsers(data.users || []);
+      setUsers(await loadUsers(searchTerm));
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -38,13 +74,9 @@ function AdminUsers({ role = "" }) {
     }
   };
 
-  useEffect(() => {
-    fetchUsers();
-  }, [role]);
-
   const handleSearch = (e) => {
     e.preventDefault();
-    fetchUsers();
+    fetchUsers(search);
   };
 
   const handleBlock = async (user) => {
@@ -62,7 +94,7 @@ function AdminUsers({ role = "" }) {
         }
       );
 
-      await fetchUsers();
+      await fetchUsers(search);
     } catch (err) {
       alert(
         err.response?.data?.message ||
@@ -85,7 +117,7 @@ function AdminUsers({ role = "" }) {
         `/admin/users/${user.role}/${user.id}`
       );
 
-      await fetchUsers();
+      await fetchUsers(search);
     } catch (err) {
       alert(
         err.response?.data?.message ||
@@ -132,7 +164,7 @@ function AdminUsers({ role = "" }) {
             className="admin-secondary-btn"
             onClick={() => {
               setSearch("");
-              setTimeout(() => fetchUsers(), 0);
+              fetchUsers("");
             }}
           >
             Reset
@@ -169,15 +201,20 @@ function AdminUsers({ role = "" }) {
                   users.map((user) => (
                     <tr key={`${user.role}-${user.id}`}>
                       <td>
-                        <div className="admin-user-cell">
-                          <div className="admin-user-avatar">
-                            {(user.name || "U")
-                              .charAt(0)
-                              .toUpperCase()}
-                          </div>
+                        <Link
+                          className="admin-user-profile-link"
+                          to={`/admin/users/${user.role}/${user.id}`}
+                        >
+                          <div className="admin-user-cell">
+                            <div className="admin-user-avatar">
+                              {(user.name || "U")
+                                .charAt(0)
+                                .toUpperCase()}
+                            </div>
 
-                          <strong>{user.name || "Unknown"}</strong>
-                        </div>
+                            <strong>{user.name || "Unknown"}</strong>
+                          </div>
+                        </Link>
                       </td>
 
                       <td>{user.email}</td>
@@ -208,6 +245,15 @@ function AdminUsers({ role = "" }) {
 
                       <td>
                         <div className="admin-action-buttons">
+                          <Link
+                            to={`/admin/users/${user.role}/${user.id}`}
+                            className="admin-icon-btn"
+                            title="View and edit profile"
+                            aria-label={`View and edit ${user.name || "user"} profile`}
+                          >
+                            <i className="bi bi-person-vcard" />
+                          </Link>
+
                           <button
                             type="button"
                             title={user.isBlocked ? "Unblock" : "Block"}

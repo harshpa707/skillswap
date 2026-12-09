@@ -5,10 +5,12 @@ import AuthLayout from "../components/AuthLayout";
 import Swal from "sweetalert2";
 import api from "../services/api";
 import { useAuth } from "../auth/useAuth";
+import { useSiteContent } from "../content/siteContentState";
 
 function Login() {
   const navigate = useNavigate();
   const { refreshUser } = useAuth();
+  const content = useSiteContent();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -106,8 +108,10 @@ function Login() {
 
       {/* Heading */}
       <div className="auth-heading">
-        <h3>Welcome Back! 👋</h3>
-        <p>Login to continue your SkillSwap journey</p>
+        <h3>{content.login_title ?? "Welcome Back! 👋"}</h3>
+        <p>
+          {content.login_description ?? "Login to continue your SkillSwap journey"}
+        </p>
       </div>
 
       {/* Login Form */}

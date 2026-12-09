@@ -8,9 +8,11 @@ import {
   getAcceptedConnections,
   getPendingRequestsForUser,
 } from "../utils/skillRequests";
+import { useSiteContent } from "../content/siteContentState";
 
 function Dashboard() {
   const { user: currentUser } = useAuth();
+  const content = useSiteContent();
   const location = useLocation();
   const navigate = useNavigate();
   const showConnections = location.hash === "#my-connections-panel";
@@ -105,8 +107,14 @@ function Dashboard() {
 
           <div className="dashboard-welcome-row">
             <section className="welcome-section">
-              <h2>Welcome back, {currentUser?.name || "User"}!</h2>
-              <p>Keep learning, keep sharing!</p>
+              <h2>
+                {(content.dashboard_welcome_heading ?? "Welcome back, {name}!")
+                  .replace("{name}", currentUser?.name || "User")}
+              </h2>
+              <p>
+                {content.dashboard_welcome_description ??
+                  "Keep learning, keep sharing!"}
+              </p>
             </section>
 
             <div className="dashboard-search">

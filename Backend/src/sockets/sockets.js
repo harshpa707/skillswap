@@ -1,7 +1,26 @@
 
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
-import { normalizeRole } from "../utils/accounts.js";
+import { modelForRole, normalizeRole } from "../utils/accounts.js";
+
+const activeSocketsByUser = new Map();
+
+const getPresenceKey = (id, role) =>
+  `${normalizeRole(role)}:${String(id)}`;
+
+export const isUserOnline = (id, role) =>
+  activeSocketsByUser.has(getPresenceKey(id, role));
+
+async function updateLastSeen(id, role) {
+  const Model = modelForRole(role);
+  if (!Model) return;
+
+  try {
+    await Model.updateOne({ _id: id }, { lastSeen: new Date() });
+  } catch (error) {
+    console.error("Unable to update user last-seen time:", error);
+  }
+}
 
 // Parse browser cookie header without external package
 const parseCookies = (cookieHeader = "") => {
@@ -83,14 +102,26 @@ export const initializeSocket = (server, allowedOrigins) => {
 
   io.on("connection", (socket) => {
     const { id, role } = socket.user;
-
+    const presenceKey = getPresenceKey(id, role);
+    const activeSockets = activeSocketsByUser.get(presenceKey) || new Set();
+    activeSockets.add(socket.id);
+    activeSocketsByUser.set(presenceKey, activeSockets);
     const room = getUserRoom(id, role);
 
     socket.join(room);
+    void updateLastSeen(id, role);
 
     console.log(`User connected: ${id} (${role})`);
 
     socket.on("disconnect", () => {
+      const currentSockets = activeSocketsByUser.get(presenceKey);
+      currentSockets?.delete(socket.id);
+
+      if (currentSockets?.size === 0) {
+        activeSocketsByUser.delete(presenceKey);
+        void updateLastSeen(id, role);
+      }
+
       console.log(`User disconnected: ${id} (${role})`);
     });
   });

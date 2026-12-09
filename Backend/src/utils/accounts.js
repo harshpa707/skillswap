@@ -16,14 +16,20 @@ export function modelForRole(role) {
   }
 }
 
-export async function findAccount(id, role) {
+export async function findAccount(id, role, projection) {
   const Model = modelForRole(role);
-  return Model ? Model.findById(id) : null;
+  if (!Model) return null;
+
+  const query = Model.findById(id);
+  if (projection) query.select(projection);
+  return query;
 }
 
 export function serializeAccount(account, { includePrivate = true } = {}) {
   if (!account) return null;
 
+  const accountObject = account.toObject({ flattenMaps: true });
+  delete accountObject.profileImagePublicId;
   const {
     _id,
     __v,
@@ -34,8 +40,9 @@ export function serializeAccount(account, { includePrivate = true } = {}) {
     cvFileName,
     settings,
     fcmTokens,
+    lastSeen,
     ...fields
-  } = account.toObject({ flattenMaps: true });
+  } = accountObject;
   const skills =
     normalizeRole(account.role) === "student" && Array.isArray(fields.skills)
       ? fields.skills.flatMap((skill) =>

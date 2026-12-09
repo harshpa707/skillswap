@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 import { matchesRequestAccount } from "../utils/skillRequests";
+import { useSiteContent } from "../content/siteContentState";
 
 function TopExperts({ studentMode = false, teacherMode = false }) {
   const [showAll, setShowAll] = useState(false);
@@ -12,6 +13,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
   const [error, setError] = useState("");
   const { user: currentUser } = useAuth();
   const navigate = useNavigate();
+  const content = useSiteContent();
 
   useEffect(() => {
     let ignore = false;
@@ -50,7 +52,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
         <Container>
           {error && <p className="alert alert-danger" role="alert">{error}</p>}
           <div className="student-section-heading">
-            <h2>Top Teachers</h2>
+            <h2>{content.student_teachers_heading ?? "Top Teachers"}</h2>
             <Link to="/explore/all">
               View All <i className="bi bi-arrow-right"></i>
             </Link>
@@ -117,7 +119,9 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
         <Container>
           {error && <p className="alert alert-danger" role="alert">{error}</p>}
           <div className="student-section-heading">
-            <h2>Students Looking to Learn</h2>
+            <h2>
+              {content.teacher_students_heading ?? "Students Looking to Learn"}
+            </h2>
             <Link to="/explore/all">
               View All <i className="bi bi-arrow-right"></i>
             </Link>
@@ -219,20 +223,17 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
           {/* Left Content */}
           <div className="experts-intro">
             <span className="experts-label">
-              <i className="bi bi-stars"></i> SKILLSWAP PEOPLE
+              <i className="bi bi-stars"></i>{" "}
+              {content.home_experts_eyebrow ?? "SKILLSWAP PEOPLE"}
             </span>
 
             <h2>
-              Learn From
-              <br />
-              <span>Talented</span>
-              <br />
-              People.
+              {content.home_experts_heading ?? "Learn From Talented People."}
             </h2>
 
             <p>
-              Meet passionate people who are ready to share their knowledge and
-              help you grow.
+              {content.home_experts_description ??
+                "Meet passionate people who are ready to share their knowledge and help you grow."}
             </p>
 
             {otherUsers.length > 4 && (

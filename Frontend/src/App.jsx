@@ -8,6 +8,7 @@ import StudentSignup from "./pages/StudentSignup";
 import TeacherSignup from "./pages/TeacherSignup";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import MySkills from "./pages/MySkills";
@@ -23,6 +24,8 @@ import AdminLogin from "./admin/AdminLogin";
 import AdminDashboard from "./admin/AdminDashboard";
 import AdminUsers from "./admin/AdminUsers";
 import AdminRequests from "./admin/AdminRequests";
+import AdminUserProfile from "./admin/AdminUserProfile";
+import AdminSiteContent from "./admin/AdminSiteContent";
 
 function App() {
   return (
@@ -47,6 +50,10 @@ function App() {
       <Route path="/signup/teacher" element={<TeacherSignup />} />
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route
+        path="/reset-password/:token"
+        element={<ResetPassword />}
+      />
 
 
       <Route
@@ -123,9 +130,14 @@ function App() {
           />
           <Route path="dashboard" element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsers />} />
+          <Route
+            path="users/:role/:id"
+            element={<AdminUserProfile />}
+          />
           <Route path="students" element={<AdminUsers role="student" />} />
           <Route path="teachers" element={<AdminUsers role="teacher" />} />
           <Route path="requests" element={<AdminRequests />} />
+          <Route path="content" element={<AdminSiteContent />} />
         </Route>
       </Route>
 

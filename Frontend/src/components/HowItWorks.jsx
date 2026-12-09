@@ -1,10 +1,12 @@
 import Swal from "sweetalert2";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
+import { useSiteContent } from "../content/siteContentState";
 
 function HowItWorks({ studentMode = false }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const content = useSiteContent();
 
   const studentSteps = [
     {
@@ -59,7 +61,7 @@ function HowItWorks({ studentMode = false }) {
     return (
       <section className="how-section student-how-section" id="how-it-works">
         <div className="container">
-          <h2>How It Works?</h2>
+          <h2>{content.student_how_heading ?? "How It Works?"}</h2>
           <div className="student-steps-grid">
             {studentSteps.map((step, index) => (
               <Link
@@ -93,8 +95,8 @@ function HowItWorks({ studentMode = false }) {
     {
       number: "01",
       icon: "bi-person-plus-fill",
-      title: "Join SkillSwap",
-      description:
+      title: content.home_step_1_title ?? "Join SkillSwap",
+      description: content.home_step_1_description ??
         "Create your account and showcase your talents, interests and learning goals.",
       tag: "Get Started",
       to: "/signup",
@@ -102,8 +104,8 @@ function HowItWorks({ studentMode = false }) {
     {
       number: "02",
       icon: "bi-lightbulb-fill",
-      title: "Share Your Skills",
-      description:
+      title: content.home_step_2_title ?? "Share Your Skills",
+      description: content.home_step_2_description ??
         "Add the skills you can teach and discover what you want to learn from others.",
       tag: "Share Knowledge",
       to: "/my-skills",
@@ -112,8 +114,8 @@ function HowItWorks({ studentMode = false }) {
     {
       number: "03",
       icon: "bi-people-fill",
-      title: "Find Your Match",
-      description:
+      title: content.home_step_3_title ?? "Find Your Match",
+      description: content.home_step_3_description ??
         "Connect with learners who have the skills you need and need the skills you have.",
       tag: "Build Connections",
       to: "/explore/all",
@@ -121,8 +123,8 @@ function HowItWorks({ studentMode = false }) {
     {
       number: "04",
       icon: "bi-arrow-left-right",
-      title: "Exchange & Grow",
-      description:
+      title: content.home_step_4_title ?? "Exchange & Grow",
+      description: content.home_step_4_description ??
         "Start exchanging knowledge, collaborate and grow together without limits.",
       tag: "Learn Together",
       to: "/dashboard",
@@ -138,9 +140,14 @@ function HowItWorks({ studentMode = false }) {
           <span className="heading-line"></span>
 
           <div>
-            <span className="how-subtitle">YOUR JOURNEY STARTS HERE</span>
-            <h2>How SkillSwap Works?</h2>
-            <p>Learn something new. Share what you know. Grow together.</p>
+            <span className="how-subtitle">
+              {content.home_how_subtitle ?? "YOUR JOURNEY STARTS HERE"}
+            </span>
+            <h2>{content.home_how_heading ?? "How SkillSwap Works?"}</h2>
+            <p>
+              {content.home_how_description ??
+                "Learn something new. Share what you know. Grow together."}
+            </p>
           </div>
 
           <span className="heading-line"></span>
@@ -194,8 +201,13 @@ function HowItWorks({ studentMode = false }) {
           </div>
 
           <div>
-            <h5>Knowledge is better when shared!</h5>
-            <p>Everyone has something to teach and something to learn.</p>
+            <h5>
+              {content.home_how_bottom_title ?? "Knowledge is better when shared!"}
+            </h5>
+            <p>
+              {content.home_how_bottom_description ??
+                "Everyone has something to teach and something to learn."}
+            </p>
           </div>
         </div>
       </div>

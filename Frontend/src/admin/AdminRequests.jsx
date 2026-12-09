@@ -1,9 +1,14 @@
 
 import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 import "./Admin.css";
 
 function AdminRequests() {
+  const content = useSiteContent();
+  const [searchParams] = useSearchParams();
+  const statusFilter = searchParams.get("status") || "";
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -11,7 +16,9 @@ function AdminRequests() {
   useEffect(() => {
     const fetchRequests = async () => {
       try {
-        const { data } = await api.get("/admin/requests");
+        const { data } = await api.get("/admin/requests", {
+          params: statusFilter ? { status: statusFilter } : {},
+        });
         setRequests(data.requests || []);
       } catch (err) {
         setError(
@@ -24,13 +31,17 @@ function AdminRequests() {
     };
 
     fetchRequests();
-  }, []);
+  }, [statusFilter]);
 
   return (
     <div>
       <div className="admin-page-heading">
         <div>
-          <h2>Skill Requests</h2>
+          <h2>
+            {statusFilter
+              ? `${statusFilter} Requests`
+              : content.admin_requests_title ?? "Skill Requests"}
+          </h2>
           <p>Monitor student and teacher skill exchange requests.</p>
         </div>
 
@@ -74,9 +85,35 @@ function AdminRequests() {
                         </strong>
                       </td>
 
-                      <td>{String(request.fromId || "N/A")}</td>
+                      <td>
+                        {request.fromId &&
+                        ["student", "teacher"].includes(
+                          request.fromRole?.toLowerCase()
+                        ) ? (
+                          <Link
+                            to={`/admin/users/${request.fromRole.toLowerCase()}/${request.fromId}`}
+                          >
+                            {String(request.fromId)}
+                          </Link>
+                        ) : (
+                          String(request.fromId || "N/A")
+                        )}
+                      </td>
                       <td>{request.fromRole || "N/A"}</td>
-                      <td>{String(request.toId || "N/A")}</td>
+                      <td>
+                        {request.toId &&
+                        ["student", "teacher"].includes(
+                          request.toRole?.toLowerCase()
+                        ) ? (
+                          <Link
+                            to={`/admin/users/${request.toRole.toLowerCase()}/${request.toId}`}
+                          >
+                            {String(request.toId)}
+                          </Link>
+                        ) : (
+                          String(request.toId || "N/A")
+                        )}
+                      </td>
                       <td>{request.toRole || "N/A"}</td>
 
                       <td>

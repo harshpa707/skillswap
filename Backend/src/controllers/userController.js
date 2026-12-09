@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import cloudinary from "../config/cloudinary.js";
 import Student from "../models/Student.js";
 import Teacher from "../models/Teacher.js";
 import {
@@ -7,6 +8,7 @@ import {
   normalizeRole,
   serializeAccount,
 } from "../utils/accounts.js";
+import uploadToCloudinary from "../utils/cloudinary.js";
 
 const profileFields = new Set([
   "name",
@@ -261,11 +263,22 @@ export const updateCurrentUser = async (req, res) => {
     }
 
     if (updates.profileImage !== undefined) {
+      let isHttpImageUrl = false;
+      if (typeof updates.profileImage === "string" && updates.profileImage) {
+        try {
+          const imageUrl = new URL(updates.profileImage);
+          isHttpImageUrl = ["http:", "https:"].includes(imageUrl.protocol);
+        } catch {
+          isHttpImageUrl = false;
+        }
+      }
+
       if (
         typeof updates.profileImage !== "string" ||
         updates.profileImage.length > 2_100_000 ||
         (updates.profileImage &&
-          !/^data:image\/(?:png|jpeg|webp|gif);base64,/.test(updates.profileImage))
+          !/^data:image\/(?:png|jpeg|webp|gif);base64,/.test(updates.profileImage) &&
+          !isHttpImageUrl)
       ) {
         return res.status(400).json({
           success: false,
@@ -372,6 +385,82 @@ export const updateSettings = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Unable to save your settings.",
+    });
+  }
+};
+
+export const uploadCurrentProfileImage = async (req, res) => {
+  let uploadedImage;
+
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select an image.",
+      });
+    }
+
+    const user = await findAccount(
+      req.user.id,
+      req.user.role,
+      "+profileImagePublicId"
+    );
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Account not found.",
+      });
+    }
+
+    uploadedImage = await uploadToCloudinary(req.file.buffer, {
+      folder: "skillswap/profiles",
+      resource_type: "image",
+      transformation: [
+        { width: 800, height: 800, crop: "limit" },
+        { quality: "auto", fetch_format: "auto" },
+      ],
+    });
+
+    if (!uploadedImage?.secure_url || !uploadedImage.public_id) {
+      throw new Error("Cloudinary did not return the uploaded image details.");
+    }
+
+    const oldPublicId = user.profileImagePublicId;
+    user.profileImage = uploadedImage.secure_url;
+    user.profileImagePublicId = uploadedImage.public_id;
+    await user.save();
+
+    if (oldPublicId && oldPublicId !== uploadedImage.public_id) {
+      try {
+        await cloudinary.uploader.destroy(oldPublicId, {
+          resource_type: "image",
+        });
+      } catch (deleteError) {
+        console.error("Old profile image deletion failed:", deleteError);
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile image uploaded successfully.",
+      profileImage: user.profileImage,
+      user: serializeAccount(user),
+    });
+  } catch (error) {
+    if (uploadedImage?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(uploadedImage.public_id, {
+          resource_type: "image",
+        });
+      } catch (cleanupError) {
+        console.error("New profile image cleanup failed:", cleanupError);
+      }
+    }
+
+    console.error("Profile image upload error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Unable to upload profile image.",
     });
   }
 };

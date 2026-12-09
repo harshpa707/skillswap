@@ -1,7 +1,9 @@
 
 import { Container } from "react-bootstrap";
+import { useSiteContent } from "../content/siteContentState";
 
 function Footer() {
+  const content = useSiteContent();
   return (
     <footer className="site-footer" id="footer">
       <Container>
@@ -19,11 +21,11 @@ function Footer() {
               </span>
             </a>
 
-            <small>Learn. Share. Grow.</small>
+            <small>{content.home_footer_tagline ?? "Learn. Share. Grow."}</small>
 
             <p>
-              A skill exchange platform for learners
-              and creators worldwide.
+              {content.home_footer_description ??
+                "A skill exchange platform for learners and creators worldwide."}
             </p>
 
             <div className="social-links">
@@ -51,7 +53,7 @@ function Footer() {
 
           {/* Quick Links */}
           <div className="footer-column">
-            <h3>Quick Links</h3>
+            <h3>{content.home_footer_quick_links_heading ?? "Quick Links"}</h3>
 
             <a href="#home">Home</a>
             <a href="#categories">Explore</a>
@@ -62,7 +64,7 @@ function Footer() {
 
           {/* Resources */}
           <div className="footer-column">
-            <h3>Resources</h3>
+            <h3>{content.home_footer_resources_heading ?? "Resources"}</h3>
 
             <a href="#footer">Help Center</a>
             <a href="#footer">Community</a>
@@ -75,7 +77,10 @@ function Footer() {
 
         {/* Footer Bottom */}
         <div className="footer-bottom">
-          <span>© 2025 SkillSwap. All rights reserved.</span>
+          <span>
+            {content.home_footer_copyright ??
+              "© 2025 SkillSwap. All rights reserved."}
+          </span>
 
           <span>Made with ❤️ for Harsh</span>
         </div>

@@ -5,10 +5,12 @@ import Swal from "sweetalert2";
 import AuthLayout from "../components/AuthLayout";
 import api from "../services/api";
 import { categoryKeywords } from "../utils/categoryKeywords";
+import { useSiteContent } from "../content/siteContentState";
 
 const allSkills = [...new Set(Object.values(categoryKeywords).flat())];
 
 function StudentSignup() {
+  const content = useSiteContent();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -168,8 +170,10 @@ function StudentSignup() {
       </div>
 
       <div className="auth-heading">
-        <h3>Student Signup! 👋</h3>
-        <p>Create your Student account.</p>
+        <h3>{content.student_signup_title ?? "Student Signup! 👋"}</h3>
+        <p>
+          {content.student_signup_description ?? "Create your Student account."}
+        </p>
       </div>
 
       <form onSubmit={handleSignup} noValidate>

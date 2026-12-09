@@ -1,13 +1,35 @@
 
 import { useState } from "react";
 import Navbar_section from "./Navbar_section";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
+import { useSiteContent } from "../content/siteContentState";
 
 function DashboardPageLayout({ title, children }) {
   const { user: currentUser } = useAuth();
+  const content = useSiteContent();
+  const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const closeSidebar = () => setIsSidebarOpen(false);
+  const pageContent = {
+    "/dashboard": ["dashboard_title", "dashboard_image"],
+    "/my-skills": ["my_skills_title", "my_skills_image"],
+    "/requests": ["requests_title", "requests_image"],
+    "/messages": ["messages_title", "messages_image"],
+    "/settings": ["settings_title", "settings_image"],
+    "/profile": ["profile_page_title", "profile_image"],
+  }[location.pathname];
+  const pageTitle = pageContent
+    ? content[pageContent[0]] ?? title
+    : title;
+  const pageImage = pageContent ? content[pageContent[1]] : "";
+  const navLabels = {
+    "/dashboard": content.dashboard_title ?? "Dashboard",
+    "/my-skills": content.my_skills_title ?? "My Skills",
+    "/requests": content.requests_title ?? "Requests",
+    "/messages": content.messages_title ?? "Messages",
+    "/settings": content.settings_title ?? "Settings",
+  };
 
   return (
     <>
@@ -43,7 +65,7 @@ function DashboardPageLayout({ title, children }) {
               end
             >
               <i className="bi bi-grid-fill"></i>
-              <span>Dashboard</span>
+              <span>{navLabels["/dashboard"]}</span>
             </NavLink>
             <NavLink
               className={({ isActive }) =>
@@ -53,7 +75,7 @@ function DashboardPageLayout({ title, children }) {
               onClick={closeSidebar}
             >
               <i className="bi bi-book-half"></i>
-              <span>My Skills</span>
+              <span>{navLabels["/my-skills"]}</span>
             </NavLink>
             <NavLink
               className={({ isActive }) =>
@@ -63,7 +85,7 @@ function DashboardPageLayout({ title, children }) {
               onClick={closeSidebar}
             >
               <i className="bi bi-arrow-left-right"></i>
-              <span>Requests</span>
+              <span>{navLabels["/requests"]}</span>
             </NavLink>
             <NavLink
               className={({ isActive }) =>
@@ -83,7 +105,7 @@ function DashboardPageLayout({ title, children }) {
               onClick={closeSidebar}
             >
               <i className="bi bi-chat-dots-fill"></i>
-              <span>Messages</span>
+              <span>{navLabels["/messages"]}</span>
             </NavLink>
             <NavLink
               className={({ isActive }) =>
@@ -93,7 +115,7 @@ function DashboardPageLayout({ title, children }) {
               onClick={closeSidebar}
             >
               <i className="bi bi-gear-fill"></i>
-              <span>Settings</span>
+              <span>{navLabels["/settings"]}</span>
             </NavLink>
           </nav>
 
@@ -112,7 +134,18 @@ function DashboardPageLayout({ title, children }) {
 
         <main className="dashboard-main container">
           <div className="dashboard-content container">
-            <div className="dashboard-page-heading">
+            <div
+              className={`dashboard-page-heading ${
+                pageImage ? "has-content-image" : ""
+              }`}
+              style={
+                pageImage
+                  ? {
+                      backgroundImage: `linear-gradient(120deg, rgba(6, 69, 121, 0.84), rgba(10, 102, 194, 0.5)), url("${pageImage}")`,
+                    }
+                  : undefined
+              }
+            >
               <button
                 type="button"
                 className="dashboard-menu-toggle"
@@ -123,7 +156,7 @@ function DashboardPageLayout({ title, children }) {
               >
                 <i className="bi bi-list" aria-hidden="true"></i>
               </button>
-              <h5>{title}</h5>
+              <h5>{pageTitle}</h5>
             </div>
             {children}
           </div>

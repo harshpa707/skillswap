@@ -2,9 +2,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 import "./Admin.css";
 
 function AdminLogin() {
+  const content = useSiteContent();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -50,8 +52,10 @@ function AdminLogin() {
           <i className="bi bi-shield-lock-fill" />
         </div>
 
-        <h2>SkillSwap Admin</h2>
-        <p>Sign in to manage your platform</p>
+        <h2>{content.admin_login_title ?? "SkillSwap Admin"}</h2>
+        <p>
+          {content.admin_login_description ?? "Sign in to manage your platform"}
+        </p>
 
         {error && (
           <div className="alert alert-danger">

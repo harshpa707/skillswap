@@ -5,6 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Navbar_section from "../components/Navbar_section";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 import {
   findSkillRequest,
   hasAcceptedRequest,
@@ -88,6 +89,7 @@ function skillMatchesCategory(skill, user, category) {
 }
 
 function Explore() {
+  const content = useSiteContent();
   const { category = "all" } = useParams();
   const navigate = useNavigate();
 
@@ -276,16 +278,30 @@ function Explore() {
       <div className="explore-page">
 
         {/* Banner */}
-        <section className="explore-banner">
+        <section
+          className={`explore-banner ${
+            content.explore_image ? "has-content-image" : ""
+          }`}
+          style={
+            content.explore_image
+              ? {
+                  backgroundImage: `linear-gradient(120deg, rgba(6, 69, 121, 0.84), rgba(10, 102, 194, 0.5)), url("${content.explore_image}")`,
+                }
+              : undefined
+          }
+        >
           <div className="banner-content">
             <h1>
-              Explore <span>Skills</span>
+              {content.explore_title ?? (
+                <>
+                  Explore <span>Skills</span>
+                </>
+              )}
             </h1>
 
             <p>
-              Find amazing skill exchange opportunities and
-              <br />
-              connect with learners & teachers.
+              {content.explore_description ??
+                "Find amazing skill exchange opportunities and connect with learners & teachers."}
             </p>
           </div>
 

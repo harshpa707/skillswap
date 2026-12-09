@@ -1266,6 +1266,17 @@ a {
   margin: 0 auto 25px;
 }
 
+.explore-page .explore-banner.has-content-image {
+  background-position: center;
+  background-size: cover;
+}
+
+.explore-page .explore-banner.has-content-image .banner-content h1,
+.explore-page .explore-banner.has-content-image .banner-content p {
+  color: #fff;
+  text-shadow: 0 1px 3px #0008;
+}
+
 .explore-page .banner-content {
   position: relative;
   z-index: 2;
@@ -2632,6 +2643,19 @@ a {
 
 .dashboard-page-heading h5 {
   margin: 0;
+}
+
+.dashboard-page-heading.has-content-image {
+  min-height: 100px;
+  padding: 18px 24px;
+  background-position: center;
+  background-size: cover;
+  border-radius: 12px;
+}
+
+.dashboard-page-heading.has-content-image h5 {
+  color: #fff;
+  text-shadow: 0 1px 3px #0008;
 }
 
 .dashboard-menu-toggle {

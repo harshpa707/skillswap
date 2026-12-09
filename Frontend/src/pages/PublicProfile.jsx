@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Navbar_section from "../components/Navbar_section";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 
 function getSkills(profile) {
   const skills = Array.isArray(profile.skills)
@@ -25,6 +26,7 @@ function isHttpUrl(value) {
 }
 
 function PublicProfile() {
+  const content = useSiteContent();
   const { role, id } = useParams();
   const profileKey = `${role}/${id}`;
   const [result, setResult] = useState({
@@ -162,7 +164,7 @@ function PublicProfile() {
                 <div className="profile-main-column">
                   <section className="profile-section-card">
                     <div className="profile-section-heading">
-                      <h3>About</h3>
+                      <h3>{content.public_profile_about_heading ?? "About"}</h3>
                       <i className="bi bi-person-lines-fill"></i>
                     </div>
                     <p className="profile-about-text">
@@ -172,7 +174,10 @@ function PublicProfile() {
 
                   <section className="profile-section-card">
                     <div className="profile-section-heading">
-                      <h3>Skills &amp; Expertise</h3>
+                      <h3>
+                        {content.public_profile_skills_heading ??
+                          "Skills & Expertise"}
+                      </h3>
                       <i className="bi bi-code-slash"></i>
                     </div>
                     <div className="profile-skills-list">
@@ -194,7 +199,10 @@ function PublicProfile() {
                 <aside className="profile-side-column">
                   <section className="profile-section-card profile-side-card">
                     <div className="profile-section-heading">
-                      <h3>Profile Details</h3>
+                      <h3>
+                        {content.public_profile_details_heading ??
+                          "Profile Details"}
+                      </h3>
                       <i className="bi bi-info-circle"></i>
                     </div>
 

@@ -61,6 +61,10 @@ const studentSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    lastSeen: {
+      type: Date,
+      default: null,
+    },
 
     bio: { 
       type: String, default: "", trim: true },
@@ -74,6 +78,7 @@ const studentSchema = new mongoose.Schema(
     projectLink: { type: String, default: "", trim: true },
     linkedinUrl: { type: String, default: "", trim: true },
     profileImage: { type: String, default: "" },
+    profileImagePublicId: { type: String, default: "", select: false },
     profileCoverImage: { type: String, default: "" },
     cvData: { type: String, default: "" },
     cvFileName: { type: String, default: "", trim: true },

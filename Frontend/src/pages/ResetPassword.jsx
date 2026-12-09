@@ -3,8 +3,10 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import Swal from "sweetalert2";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 
 function ResetPassword() {
+  const content = useSiteContent();
   const { token } = useParams();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
@@ -52,8 +54,11 @@ function ResetPassword() {
   return (
     <AuthLayout>
       <div className="auth-heading">
-        <h3>Reset Your Password</h3>
-        <p>Choose a new password for your SkillSwap account.</p>
+        <h3>{content.reset_password_title ?? "Reset Your Password"}</h3>
+        <p>
+          {content.reset_password_description ??
+            "Choose a new password for your SkillSwap account."}
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} noValidate>

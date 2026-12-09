@@ -1,9 +1,12 @@
 
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 import "./Admin.css";
 
 function AdminDashboard() {
+  const content = useSiteContent();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -32,36 +35,42 @@ function AdminDashboard() {
       value: stats?.totalUsers,
       icon: "bi-people",
       color: "blue",
+      to: "/admin/users",
     },
     {
       title: "Total Students",
       value: stats?.totalStudents,
       icon: "bi-mortarboard",
       color: "purple",
+      to: "/admin/students",
     },
     {
       title: "Total Teachers",
       value: stats?.totalTeachers,
       icon: "bi-person-workspace",
       color: "orange",
+      to: "/admin/teachers",
     },
     {
       title: "Total Requests",
       value: stats?.totalRequests,
       icon: "bi-arrow-left-right",
       color: "green",
+      to: "/admin/requests",
     },
     {
       title: "Pending Requests",
       value: stats?.pendingRequests,
       icon: "bi-clock-history",
       color: "yellow",
+      to: "/admin/requests?status=Pending",
     },
     {
       title: "Blocked Users",
       value: stats?.blockedUsers,
       icon: "bi-person-lock",
       color: "red",
+      to: "/admin/users?blocked=true",
     },
   ];
 
@@ -78,8 +87,11 @@ function AdminDashboard() {
     <div>
       <div className="admin-page-heading">
         <div>
-          <h2>Dashboard Overview</h2>
-          <p>Welcome to your SkillSwap administration panel.</p>
+          <h2>{content.admin_dashboard_title ?? "Dashboard Overview"}</h2>
+          <p>
+            {content.admin_dashboard_description ??
+              "Welcome to your SkillSwap administration panel."}
+          </p>
         </div>
       </div>
 
@@ -91,7 +103,12 @@ function AdminDashboard() {
         <>
           <div className="admin-stats-grid">
             {cards.map((card) => (
-              <div className="admin-stat-card" key={card.title}>
+              <Link
+                className="admin-stat-card"
+                key={card.title}
+                to={card.to}
+                aria-label={`View ${card.title.toLowerCase()}`}
+              >
                 <div className={`admin-stat-icon ${card.color}`}>
                   <i className={`bi ${card.icon}`} />
                 </div>
@@ -100,7 +117,7 @@ function AdminDashboard() {
                   <p>{card.title}</p>
                   <h3>{card.value ?? 0}</h3>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
 

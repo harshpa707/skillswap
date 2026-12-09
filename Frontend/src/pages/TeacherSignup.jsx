@@ -4,8 +4,10 @@ import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import AuthLayout from "../components/AuthLayout";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 
 function TeacherSignup() {
+  const content = useSiteContent();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -120,8 +122,10 @@ function TeacherSignup() {
       </div>
 
       <div className="auth-heading">
-        <h3>Teacher Signup! 👋</h3>
-        <p>Create your Teacher account.</p>
+        <h3>{content.teacher_signup_title ?? "Teacher Signup! 👋"}</h3>
+        <p>
+          {content.teacher_signup_description ?? "Create your Teacher account."}
+        </p>
       </div>
 
       <form onSubmit={handleSignup} noValidate>

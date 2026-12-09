@@ -4,8 +4,10 @@ import { Link } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import Swal from "sweetalert2";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 
 function ForgotPassword() {
+  const content = useSiteContent();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -58,10 +60,10 @@ function ForgotPassword() {
   return (
     <AuthLayout>
       <div className="auth-heading">
-        <h3>Forgot Password? 🔐</h3>
+        <h3>{content.forgot_password_title ?? "Forgot Password? 🔐"}</h3>
         <p>
-          Enter your registered email address.
-          We will send you a password reset link.
+          {content.forgot_password_description ??
+            "Enter your registered email address. We will send you a password reset link."}
         </p>
       </div>
 

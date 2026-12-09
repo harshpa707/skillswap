@@ -1,5 +1,6 @@
 
 import { Container } from "react-bootstrap";
+import { useSiteContent } from "../content/siteContentState";
 
 import Youfinishit from "../assets/Youfinishit.jpg";
 import Writing from "../assets/Writing.jpg";
@@ -96,28 +97,38 @@ const features = [
 ];
 
 function Testimonials() {
+  const content = useSiteContent();
   return (
     <section className="testimonials-section">
       <Container fluid="xxl">
 
         <div className="features-heading">
           <span className="features-eyebrow">
-            ✦ THE SKILLSWAP EXPERIENCE
+            {content.home_features_eyebrow ?? "✦ THE SKILLSWAP EXPERIENCE"}
           </span>
 
           <h2>
-            Everything you need to
-            <span> grow together.</span>
+            {content.home_features_heading ??
+              "Everything you need to grow together."}
           </h2>
 
           <p>
-            Learn new skills, collaborate with others and turn your
-            knowledge into real-world experience.
+            {content.home_features_description ??
+              "Learn new skills, collaborate with others and turn your knowledge into real-world experience."}
           </p>
         </div>
 
         <div className="feature-grid">
-          {features.map((feature) => (
+          {features.map((feature, index) => {
+            const title =
+              content[`home_feature_${index + 1}_title`] ?? feature.title;
+            const description =
+              content[`home_feature_${index + 1}_description`] ??
+              feature.description;
+            const image =
+              content[`home_feature_${index + 1}_image`] || feature.image;
+
+            return (
             <article
               className={`feature-card feature-card--${feature.color}`}
               key={feature.title}
@@ -134,15 +145,15 @@ function Testimonials() {
 
               <div className="feature-image">
                 <img
-                  src={feature.image}
-                  alt={feature.title}
+                  src={image}
+                  alt={title}
                 />
               </div>
 
               <div className="feature-content">
-                <h3>{feature.title}</h3>
+                <h3>{title}</h3>
 
-                <p>{feature.description}</p>
+                <p>{description}</p>
 
                 <a href="#experts" className="feature-link">
                   {feature.link}
@@ -150,14 +161,16 @@ function Testimonials() {
                 </a>
               </div>
             </article>
-          ))}
+          );
+          })}
         </div>
 
         <div className="features-bottom">
-          <span>✦ Learn</span>
-          <span>✦ Build</span>
-          <span>✦ Collaborate</span>
-          <span>✦ Grow</span>
+          {(content.home_bottom_tagline ?? "Learn · Build · Collaborate · Grow")
+            .split(" · ")
+            .map((tag, index) => (
+              <span key={`${tag}-${index}`}>✦ {tag}</span>
+            ))}
         </div>
 
       </Container>

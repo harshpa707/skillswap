@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 
 import {
   getAcceptedConnections,
@@ -72,6 +73,7 @@ const formatDate = (date) => {
 };
 
 function Messages() {
+  const content = useSiteContent();
   const { user: currentUser, connectSocket } = useAuth();
 
   // States
@@ -428,7 +430,7 @@ function Messages() {
           <div className="messages-sidebar-header">
 
             <div>
-              <h4>Messages</h4>
+              <h4>{content.messages_title ?? "Messages"}</h4>
               <span>
                 {connections.length} Connections
               </span>
@@ -872,11 +874,11 @@ function Messages() {
                 <i className="bi bi-chat-dots"></i>
               </div>
 
-              <h3>Your Messages</h3>
+              <h3>{content.messages_welcome_heading ?? "Your Messages"}</h3>
 
               <p>
-                Select a connection from the sidebar
-                to start chatting and sharing knowledge.
+                {content.messages_welcome_description ??
+                  "Select a connection from the sidebar to start chatting and sharing knowledge."}
               </p>
 
               {connections.length === 0 && (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
+import { useSiteContent } from "../content/siteContentState";
 import {
   getPendingReceivedRequests,
   matchesRequestAccount,
@@ -8,6 +9,7 @@ import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 
 function Requests() {
+  const content = useSiteContent();
   const { user: currentUser } = useAuth();
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState("");
@@ -77,7 +79,7 @@ function Requests() {
       <section className="dashboard-panel">
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="panel-header">
-          <h5>Received Requests</h5>
+          <h5>{content.requests_received_heading ?? "Received Requests"}</h5>
           <span>{receivedRequests.length} Requests</span>
         </div>
 
@@ -118,7 +120,7 @@ function Requests() {
         )}
 
         <div className="panel-header mt-4">
-          <h5>Sent Requests</h5>
+          <h5>{content.requests_sent_heading ?? "Sent Requests"}</h5>
           <span>{sentRequests.length} Requests</span>
         </div>
 

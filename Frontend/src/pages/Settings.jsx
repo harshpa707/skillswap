@@ -4,12 +4,14 @@ import Swal from "sweetalert2";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 import {
   disableNotifications,
   enableNotifications,
 } from "../services/notificationService";
 
 function Settings() {
+  const content = useSiteContent();
   const { user, setUser } = useAuth();
 
   const [notifications, setNotifications] = useState(
@@ -85,7 +87,9 @@ function Settings() {
   return (
     <DashboardPageLayout title="Settings">
       <section className="dashboard-panel">
-        <h5 className="mb-4">Account Settings</h5>
+        <h5 className="mb-4">
+          {content.settings_section_heading ?? "Account Settings"}
+        </h5>
 
         {/* Push Notifications */}
         <div className="d-flex justify-content-between align-items-center border-bottom py-3">

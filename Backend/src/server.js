@@ -13,6 +13,7 @@ import messageRoutes from "./routes/messageRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import env from "./config/env.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import siteContentRoutes from "./routes/siteContentRoutes.js";
 
 import { initializeSocket } from "../src/sockets/sockets.js";
 
@@ -58,6 +59,7 @@ app.use("/api/requests", requestRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/content", siteContentRoutes);
 const server = http.createServer(app);
 
 // Initialize Socket.IO

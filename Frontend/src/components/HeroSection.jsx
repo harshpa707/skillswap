@@ -1,9 +1,11 @@
 
 import studentHero from "../assets/Learn, Grow,Success.png";
 import { useNavigate } from "react-router-dom";
+import { useSiteContent } from "../content/siteContentState";
 
 function HeroSection({ studentMode = false, teacherMode = false }) {
   const navigate = useNavigate();
+  const content = useSiteContent();
 
   const handleExplore = () => {
     navigate("/#categories");
@@ -33,48 +35,57 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
             {studentMode ? (
               <>
                 <h1 className="hero-title">
-                  Learn New Skills
+                  {content.student_hero_title_one ?? "Learn New Skills"}
                   <br />
-                  by <span>Sharing Yours</span>
+                  by <span>{content.student_hero_title_two ?? "Sharing Yours"}</span>
                 </h1>
 
                 <p className="hero-description">
-                  Connect with expert teachers and learn anything — anytime,
-                  for free!
+                  {content.student_hero_description ??
+                    "Connect with expert teachers and learn anything — anytime, for free!"}
                 </p>
               </>
             ) : teacherMode ? (
               <>
                 <h1 className="hero-title">
-                  Teach Your Skills
+                  {content.teacher_hero_title_one ?? "Teach Your Skills"}
                   <br />
-                  &amp; <span>Inspire Others</span>
+                  &amp; <span>{content.teacher_hero_title_two ?? "Inspire Others"}</span>
                 </h1>
 
                 <p className="hero-description">
-                  Share your expertise, help learners, and grow your
-                  professional presence.
+                  {content.teacher_hero_description ??
+                    "Share your expertise, help learners, and grow your professional presence."}
                 </p>
               </>
             ) : (
               <>
                 <div className="hero-badge">
-                  Learn · Share · Grow
+                  {content.home_hero_badge ?? "Learn · Share · Grow"}
                 </div>
 
                 <h1 className="hero-title">
-                  Skill<span>Swap</span>
+                  {content.home_hero_title ?? (
+                    <>
+                      Skill<span>Swap</span>
+                    </>
+                  )}
                 </h1>
 
                 <h2 className="hero-subtitle">
-                  Exchange Skills,
-                  <br />
-                  Grow Together
+                  {(content.home_hero_subtitle ?? "Exchange Skills,\nGrow Together")
+                    .split("\n")
+                    .map((line, index) => (
+                      <span key={`${line}-${index}`}>
+                        {index > 0 && <br />}
+                        {line}
+                      </span>
+                    ))}
                 </h2>
 
                 <p className="hero-description">
-                  A platform where you can teach what you know and learn
-                  what you want.
+                  {content.home_hero_description ??
+                    "A platform where you can teach what you know and learn what you want."}
                 </p>
               </>
             )}
@@ -88,7 +99,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="get-started-btn"
                     onClick={() => navigate("/explore/all")}
                   >
-                    Explore Teachers
+                    {content.student_hero_primary_button ?? "Explore Teachers"}
                     <i className="bi bi-arrow-right"></i>
                   </button>
 
@@ -96,7 +107,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="explore-btn"
                     onClick={handleExplore}
                   >
-                    Browse Skills
+                    {content.student_hero_secondary_button ?? "Browse Skills"}
                   </button>
                 </>
               ) : teacherMode ? (
@@ -105,7 +116,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="get-started-btn"
                     onClick={() => navigate("/my-skills")}
                   >
-                    Start Teaching
+                    {content.teacher_hero_primary_button ?? "Start Teaching"}
                     <i className="bi bi-arrow-right"></i>
                   </button>
 
@@ -113,7 +124,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="explore-btn"
                     onClick={() => navigate("/dashboard")}
                   >
-                    View Dashboard
+                    {content.teacher_hero_secondary_button ?? "View Dashboard"}
                   </button>
                 </>
               ) : (
@@ -122,7 +133,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="get-started-btn"
                     onClick={() => navigate("/signup")}
                   >
-                    Get Started
+                    {content.home_hero_primary_button ?? "Get Started"}
                     <i className="bi bi-arrow-right"></i>
                   </button>
 
@@ -130,7 +141,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="explore-btn"
                     onClick={handleExplore}
                   >
-                    Explore Skills
+                    {content.home_hero_secondary_button ?? "Explore Skills"}
                   </button>
                 </>
               )}
@@ -146,7 +157,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
               }`}
             >
               <img
-                src={studentHero}
+                src={content.home_hero_image || studentHero}
                 alt="SkillSwap student learning and sharing skills"
                 className="hero-image"
               />

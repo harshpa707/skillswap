@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import AuthLayout from "./AuthLayout";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 
 const initialErrors = {
   name: "",
@@ -14,6 +15,7 @@ const initialErrors = {
 };
 
 function SignupAccountForm({ role }) {
+  const content = useSiteContent();
   const navigate = useNavigate();
   const isStudent = role === "Student";
 
@@ -140,7 +142,7 @@ function SignupAccountForm({ role }) {
       </div>
 
       <div className="auth-heading">
-        <h3>Create Account! 👋</h3>
+        <h3>{content.signup_form_heading ?? "Create Account! 👋"}</h3>
 
         <p>
           Joining as a {role}.{" "}

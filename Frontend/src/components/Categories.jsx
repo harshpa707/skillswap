@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
+import { useSiteContent } from "../content/siteContentState";
 
 function Categories({ studentMode = false }) {
+  const content = useSiteContent();
   const categories = [
     {
       name: "Programming",
@@ -54,7 +56,7 @@ function Categories({ studentMode = false }) {
       {/* Heading */}
       {studentMode ? (
         <div className="student-section-heading">
-          <h2>Popular Categories</h2>
+          <h2>{content.home_categories_heading ?? "Popular Categories"}</h2>
           <Link to="/explore/all">
             View All <i className="bi bi-arrow-right"></i>
           </Link>
@@ -62,7 +64,7 @@ function Categories({ studentMode = false }) {
       ) : (
         <div className="popular-heading">
           <span className="heading-line"></span>
-          <h2>Popular Categories</h2>
+          <h2>{content.home_categories_heading ?? "Popular Categories"}</h2>
           <span className="heading-line"></span>
         </div>
       )}
@@ -70,7 +72,8 @@ function Categories({ studentMode = false }) {
       {/* Subtitle */}
       {!studentMode && (
         <p className="popular-subtitle">
-          Explore skills across various categories
+          {content.home_categories_description ??
+            "Explore skills across various categories"}
         </p>
       )}
 

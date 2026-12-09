@@ -5,6 +5,7 @@ import Swal from "sweetalert2";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 
 function isHttpUrl(value) {
   try {
@@ -16,6 +17,7 @@ function isHttpUrl(value) {
 }
 
 function Profile() {
+  const content = useSiteContent();
   const navigate = useNavigate();
   const avatarImageInputRef = useRef(null);
   const coverImageInputRef = useRef(null);
@@ -27,6 +29,7 @@ function Profile() {
   } = useAuth();
 
   const [user, setUser] = useState(account);
+  const [uploadingProfileImage, setUploadingProfileImage] = useState(false);
 
   const role =
     typeof user?.role === "string" ? user.role.toLowerCase() : "";
@@ -62,7 +65,7 @@ function Profile() {
     }));
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const input = e.target;
     const file = input.files?.[0];
 
@@ -80,23 +83,37 @@ function Profile() {
       return;
     }
 
-    const reader = new FileReader();
+    try {
+      setUploadingProfileImage(true);
+      const formData = new FormData();
+      formData.append("image", file);
 
-    reader.onloadend = () => {
-      if (reader.error || typeof reader.result !== "string") {
-        input.value = "";
-        Swal.fire("Error", "Unable to read the selected image.", "error");
-        return;
-      }
-
-      setUser((prev) => ({
-        ...prev,
-        profileImage: reader.result,
-      }));
+      const { data } = await api.post(
+        "/users/me/profile-image",
+        formData,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+        }
+      );
+      setAccount(data.user);
+      setUser(data.user);
+      await Swal.fire({
+        icon: "success",
+        title: "Profile Photo Updated!",
+        text: "Your profile image has been saved.",
+        confirmButtonColor: "#0a66c2",
+      });
+    } catch (error) {
+      console.error("Unable to upload profile image:", error);
+      await Swal.fire(
+        "Upload Failed",
+        error.response?.data?.message || "Unable to upload profile image.",
+        "error"
+      );
+    } finally {
       input.value = "";
-    };
-
-    reader.readAsDataURL(file);
+      setUploadingProfileImage(false);
+    }
   };
 
   const handleAvatarClick = () => {
@@ -316,7 +333,9 @@ function Profile() {
             <span className="profile-cover-label">
               <i className="bi bi-stars"></i> SkillSwap Community
             </span>
-            <h2>Build Your Professional Identity</h2>
+            <h2>
+              {content.profile_title ?? "Build Your Professional Identity"}
+            </h2>
             <p>Connect, share skills and grow together.</p>
           </div>
           <button
@@ -350,6 +369,7 @@ function Profile() {
                 className="profile-avatar-button"
                 onClick={handleAvatarClick}
                 aria-label="Choose a profile picture"
+                disabled={uploadingProfileImage}
               >
                 <div className="profile-avatar">
                   {user.profileImage ? (
@@ -363,7 +383,9 @@ function Profile() {
                   )}
                   <span className="profile-avatar-overlay">
                     <i className="bi bi-camera-fill" aria-hidden="true"></i>
-                    <span>Change photo</span>
+                    <span>
+                      {uploadingProfileImage ? "Uploading..." : "Change photo"}
+                    </span>
                   </span>
                 </div>
               </button>
@@ -434,7 +456,7 @@ function Profile() {
               {/* About Section */}
               <div className="profile-section-card">
                 <div className="profile-section-heading">
-                  <h3>About</h3>
+                  <h3>{content.profile_about_heading ?? "About"}</h3>
                   <i className="bi bi-person-lines-fill"></i>
                 </div>
 
@@ -448,7 +470,9 @@ function Profile() {
               {/* Skills Section */}
               <div className="profile-section-card">
                 <div className="profile-section-heading">
-                  <h3>Skills & Expertise</h3>
+                  <h3>
+                    {content.profile_skills_heading ?? "Skills & Expertise"}
+                  </h3>
                   <i className="bi bi-code-slash"></i>
                 </div>
 
@@ -471,7 +495,9 @@ function Profile() {
               <div className="profile-section-card">
                 <div className="profile-section-heading">
                   <div>
-                    <h3>Personal Information</h3>
+                    <h3>
+                      {content.profile_details_heading ?? "Personal Information"}
+                    </h3>
                     <p>Manage your personal details</p>
                   </div>
 
@@ -723,6 +749,7 @@ function Profile() {
                   <button
                     className="btn btn-success"
                     onClick={handleSave}
+                    disabled={uploadingProfileImage}
                   >
                     <i className="bi bi-check-circle me-2"></i>
                     Save Changes
@@ -731,6 +758,7 @@ function Profile() {
                   <button
                     className="btn btn-secondary"
                     onClick={handleCancel}
+                    disabled={uploadingProfileImage}
                   >
                     Cancel
                   </button>

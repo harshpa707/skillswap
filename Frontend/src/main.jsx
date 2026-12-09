@@ -8,12 +8,15 @@ import "./App.css";
 
 import App from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
+import { SiteContentProvider } from "./content/SiteContentContext";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <SiteContentProvider>
+          <App />
+        </SiteContentProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>,

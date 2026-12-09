@@ -1,9 +1,11 @@
 
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { useSiteContent } from "../content/siteContentState";
 import "./Admin.css";
 
 function AdminLayout() {
+  const content = useSiteContent();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -41,6 +43,11 @@ function AdminLayout() {
       title: "Skill Requests",
       path: "/admin/requests",
       icon: "bi-arrow-left-right",
+    },
+    {
+      title: "Site Content",
+      path: "/admin/content",
+      icon: "bi-pencil-square",
     },
   ];
 
@@ -99,8 +106,8 @@ function AdminLayout() {
       <main className="admin-main">
         <header className="admin-topbar">
           <div>
-            <h5>SkillSwap Management</h5>
-            <span>Manage your platform</span>
+            <h5>{content.admin_topbar_title ?? "SkillSwap Management"}</h5>
+            <span>{content.admin_topbar_description ?? "Manage your platform"}</span>
           </div>
 
           <div className="admin-topbar-right">

@@ -87,6 +87,12 @@ export function AuthProvider({ children }) {
   }, [user?.id, user?.role]);
 
   useEffect(() => {
+    if (user?.id && user?.role) {
+      connectSocket();
+    }
+  }, [connectSocket, user?.id, user?.role]);
+
+  useEffect(() => {
     if (!user || user.settings?.notifications === false) return undefined;
 
     let unsubscribe;

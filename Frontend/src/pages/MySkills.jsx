@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
+import { useSiteContent } from "../content/siteContentState";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 
@@ -25,6 +26,7 @@ function getSkillLevels(user) {
 }
 
 function MySkills() {
+  const content = useSiteContent();
   const { user, setUser } = useAuth();
   const [isAddingSkill, setIsAddingSkill] = useState(false);
   const [skillName, setSkillName] = useState("");
@@ -108,8 +110,11 @@ function MySkills() {
       <section className="dashboard-panel">
         <div className="panel-header">
           <div>
-            <h5>My Skills</h5>
-            <small>Manage the skills saved in your profile.</small>
+            <h5>{content.my_skills_title ?? "My Skills"}</h5>
+            <small>
+              {content.my_skills_description ??
+                "Manage the skills saved in your profile."}
+            </small>
           </div>
           <button
             className="btn btn-primary btn-sm"
