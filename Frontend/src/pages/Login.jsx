@@ -162,6 +162,14 @@ function Login() {
             {errors.password}
           </span>
         )}
+
+        {/* Forgot Password */}
+        <div className="forgot-password-wrapper">
+          <Link to="/forgot-password" className="forgot-password-link">
+            Forgot Password?
+          </Link>
+        </div>
+
         <button
           type="submit"
           className="auth-submit"

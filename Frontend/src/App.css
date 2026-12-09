@@ -755,6 +755,22 @@ body {
   color: #7c8294;
 }
 
+.forgot-password-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin: -5px 0 16px;
+}
+
+.forgot-password-link {
+  color: #ff6500;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+}
+
 .student-skill-picker {
   margin-bottom: 15px;
 }

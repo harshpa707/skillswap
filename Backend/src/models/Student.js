@@ -40,6 +40,18 @@ const studentSchema = new mongoose.Schema(
       select: false,
     },
 
+    resetPasswordToken: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    resetPasswordExpires: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+
     role: {
       type: String,
       default: "Student",

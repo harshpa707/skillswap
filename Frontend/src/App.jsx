@@ -7,6 +7,7 @@ import Signup from "./pages/Signup";
 import StudentSignup from "./pages/StudentSignup";
 import TeacherSignup from "./pages/TeacherSignup";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import MySkills from "./pages/MySkills";
@@ -45,6 +46,7 @@ function App() {
       <Route path="/signup/student" element={<StudentSignup />} />
       <Route path="/signup/teacher" element={<TeacherSignup />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
 
 
       <Route
