@@ -1,11 +1,70 @@
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
+import Cropper from "react-easy-crop";
+import "react-easy-crop/react-easy-crop.css";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 import { useSiteContent } from "../content/siteContentState";
+
+const MAX_PROFILE_IMAGE_BYTES = 1024 * 1024;
+const MAX_SOURCE_IMAGE_BYTES = 20 * 1024 * 1024;
+
+async function createCroppedProfileImage(imageSource, cropArea) {
+  const image = new Image();
+  image.src = imageSource;
+  await image.decode();
+
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("Unable to process the selected image.");
+  }
+
+  let outputSize = Math.max(
+    32,
+    Math.min(800, Math.round(Math.min(cropArea.width, cropArea.height)))
+  );
+
+  while (outputSize >= 32) {
+    canvas.width = outputSize;
+    canvas.height = outputSize;
+    context.drawImage(
+      image,
+      cropArea.x,
+      cropArea.y,
+      cropArea.width,
+      cropArea.height,
+      0,
+      0,
+      outputSize,
+      outputSize
+    );
+
+    for (let quality = 0.92; quality >= 0.32; quality -= 0.1) {
+      const blob = await new Promise((resolve) => {
+        canvas.toBlob(resolve, "image/webp", Number(quality.toFixed(2)));
+      });
+
+      if (!blob) {
+        throw new Error("Unable to compress the cropped image.");
+      }
+
+      if (blob.size < MAX_PROFILE_IMAGE_BYTES) {
+        const extension = blob.type === "image/webp" ? "webp" : "png";
+        return new File([blob], `profile-image.${extension}`, {
+          type: blob.type || "image/png",
+        });
+      }
+    }
+
+    outputSize = Math.floor(outputSize * 0.75);
+  }
+
+  throw new Error("Unable to reduce the image below 1 MB.");
+}
 
 function isHttpUrl(value) {
   try {
@@ -30,11 +89,22 @@ function Profile() {
 
   const [user, setUser] = useState(account);
   const [uploadingProfileImage, setUploadingProfileImage] = useState(false);
+  const [pendingCropImage, setPendingCropImage] = useState(null);
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
 
   const role =
     typeof user?.role === "string" ? user.role.toLowerCase() : "";
   const isStudent = role === "student";
   const isTeacher = role === "teacher";
+
+  useEffect(() => {
+    if (!pendingCropImage?.previewUrl) return undefined;
+
+    const previewUrl = pendingCropImage.previewUrl;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [pendingCropImage]);
 
   if (authLoading) {
     return <p className="container py-5 text-center">Loading profile...</p>;
@@ -65,28 +135,18 @@ function Profile() {
     }));
   };
 
-  const handleImageChange = async (e) => {
-    const input = e.target;
-    const file = input.files?.[0];
-
-    if (!file) return;
-
-    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
-      input.value = "";
-      Swal.fire("Error", "Choose a PNG, JPEG, WebP, or GIF image.", "error");
-      return;
-    }
-
-    if (file.size > 1.5 * 1024 * 1024) {
-      input.value = "";
-      Swal.fire("Error", "Image size should be less than 1.5 MB.", "error");
-      return;
-    }
-
+  const uploadProfileImage = async (
+    file,
+    { imageSource, cropArea, successText } = {}
+  ) => {
     try {
       setUploadingProfileImage(true);
+      const imageToUpload = cropArea
+        ? await createCroppedProfileImage(imageSource, cropArea)
+        : file;
+
       const formData = new FormData();
-      formData.append("image", file);
+      formData.append("image", imageToUpload);
 
       const { data } = await api.post(
         "/users/me/profile-image",
@@ -100,20 +160,89 @@ function Profile() {
       await Swal.fire({
         icon: "success",
         title: "Profile Photo Updated!",
-        text: "Your profile image has been saved.",
+        text:
+          successText ||
+          "Your profile image has been saved.",
         confirmButtonColor: "#0a66c2",
       });
+      return true;
     } catch (error) {
       console.error("Unable to upload profile image:", error);
       await Swal.fire(
         "Upload Failed",
-        error.response?.data?.message || "Unable to upload profile image.",
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to upload profile image.",
         "error"
       );
     } finally {
-      input.value = "";
       setUploadingProfileImage(false);
     }
+  };
+
+  const handleImageChange = async (e) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+
+    if (!file) return;
+
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+      input.value = "";
+      Swal.fire("Error", "Choose a PNG, JPEG, WebP, or GIF image.", "error");
+      return;
+    }
+
+    if (file.size > MAX_SOURCE_IMAGE_BYTES) {
+      input.value = "";
+      Swal.fire("Error", "Choose an image smaller than 20 MB.", "error");
+      return;
+    }
+
+    if (file.size > MAX_PROFILE_IMAGE_BYTES) {
+      setCrop({ x: 0, y: 0 });
+      setZoom(1);
+      setCroppedAreaPixels(null);
+      setPendingCropImage({
+        file,
+        previewUrl: URL.createObjectURL(file),
+      });
+      input.value = "";
+      return;
+    }
+
+    try {
+      await uploadProfileImage(file);
+    } finally {
+      input.value = "";
+    }
+  };
+
+  const handleCropAndUpload = async () => {
+    if (!pendingCropImage || !croppedAreaPixels) {
+      await Swal.fire(
+        "Crop image",
+        "Adjust the crop area before uploading.",
+        "info"
+      );
+      return;
+    }
+
+    const uploaded = await uploadProfileImage(pendingCropImage.file, {
+      imageSource: pendingCropImage.previewUrl,
+      cropArea: croppedAreaPixels,
+      successText: "Your cropped photo was compressed to under 1 MB and saved.",
+    });
+
+    if (uploaded) {
+      setPendingCropImage(null);
+      setCroppedAreaPixels(null);
+    }
+  };
+
+  const cancelCrop = () => {
+    if (uploadingProfileImage) return;
+    setPendingCropImage(null);
+    setCroppedAreaPixels(null);
   };
 
   const handleAvatarClick = () => {
@@ -782,6 +911,88 @@ function Profile() {
           </div>
         </div>
       </div>
+
+      {pendingCropImage && (
+        <div className="profile-crop-backdrop">
+          <section
+            className="profile-crop-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-crop-title"
+          >
+            <div className="profile-crop-heading">
+              <div>
+                <h2 id="profile-crop-title">Crop your profile photo</h2>
+                <p>
+                  This image is{" "}
+                  {(pendingCropImage.file.size / (1024 * 1024)).toFixed(2)} MB.
+                  Crop it and it will be compressed to under 1 MB.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="profile-crop-close"
+                onClick={cancelCrop}
+                disabled={uploadingProfileImage}
+                aria-label="Cancel image crop"
+              >
+                <i className="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div className="profile-crop-frame">
+              <Cropper
+                image={pendingCropImage.previewUrl}
+                crop={crop}
+                zoom={zoom}
+                aspect={1}
+                cropShape="round"
+                showGrid={false}
+                onCropChange={setCrop}
+                onZoomChange={setZoom}
+                onCropComplete={(_croppedArea, croppedPixels) =>
+                  setCroppedAreaPixels(croppedPixels)
+                }
+              />
+            </div>
+
+            <label className="profile-crop-zoom" htmlFor="profile-crop-zoom">
+              Zoom
+              <input
+                id="profile-crop-zoom"
+                type="range"
+                min="1"
+                max="3"
+                step="0.1"
+                value={zoom}
+                onChange={(event) => setZoom(Number(event.target.value))}
+                disabled={uploadingProfileImage}
+              />
+            </label>
+
+            <div className="profile-crop-actions">
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={cancelCrop}
+                disabled={uploadingProfileImage}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleCropAndUpload}
+                disabled={uploadingProfileImage || !croppedAreaPixels}
+              >
+                {uploadingProfileImage
+                  ? "Cropping and uploading..."
+                  : "Crop and upload"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </DashboardPageLayout>
   );
 }
