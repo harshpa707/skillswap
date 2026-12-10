@@ -184,20 +184,31 @@ function Explore() {
       if (hasAcceptedConnection) return [];
 
       const teacher = user.name || "SkillSwap Member";
-      const matchesSearch =
-        !keyword ||
-        [teacher, user.bio, ...userSkills].some(
-          (value) =>
-            typeof value === "string" &&
-            value.toLowerCase().includes(keyword)
-        );
+      const matchingSearchSkills = keyword
+        ? matchingSkills.filter((skill) =>
+            skill.toLowerCase().includes(keyword)
+          )
+        : matchingSkills;
+      const matchesTeacher =
+        keyword && teacher.toLowerCase().includes(keyword);
+      const matchesBio =
+        keyword &&
+        typeof user.bio === "string" &&
+        user.bio.toLowerCase().includes(keyword);
 
-      if (!matchesSearch) return [];
+      if (
+        keyword &&
+        !matchesTeacher &&
+        !matchesBio &&
+        matchingSearchSkills.length === 0
+      ) {
+        return [];
+      }
 
       return [
         {
           id: user.id ?? user.email ?? `${teacher}-${index}`,
-          name: matchingSkills[0],
+          name: matchingSearchSkills[0] || matchingSkills[0],
           teacher,
           teacherId: user.id ?? null,
           teacherRole: user.role,
@@ -328,7 +339,8 @@ function Explore() {
 
               <input
                 type="text"
-                placeholder="Search skills, users..."
+                placeholder="Search by name or skill..."
+                aria-label="Search by name or skill"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
