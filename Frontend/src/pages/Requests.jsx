@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useSiteContent } from "../content/siteContentState";
 import {
@@ -7,33 +7,12 @@ import {
 } from "../utils/skillRequests";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
+import { useSkillRequests } from "../hooks/useSkillRequests";
 
 function Requests() {
   const content = useSiteContent();
   const { user: currentUser } = useAuth();
-  const [requests, setRequests] = useState([]);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let ignore = false;
-    api.get("/requests")
-      .then(({ data }) => {
-        if (!ignore) setRequests(data.requests);
-      })
-      .catch((requestError) => {
-        console.error("Unable to load skill requests:", requestError);
-        if (!ignore) {
-          setError(
-            requestError.response?.data?.message ||
-              "Unable to load your requests."
-          );
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
+  const { requests, setRequests, error } = useSkillRequests(Boolean(currentUser));
 
   const receivedRequests = useMemo(
     () => getPendingReceivedRequests(requests, currentUser),

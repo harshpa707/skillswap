@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
+import { toast, ToastContainer } from "react-toastify";
 import api from "../services/api";
 import { AuthContext } from "./authContext";
-import { listenForNotifications } from "../services/notificationService";
+import {
+  listenForNotifications,
+  syncNotificationToken,
+} from "../services/notificationService";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -37,6 +41,54 @@ export function AuthProvider({ children }) {
     await api.post("/auth/logout");
     setUser(null);
     setAuthError("");
+  }, []);
+
+  const notificationEventIds = useRef(new Set());
+  const showNotification = useCallback((payload) => {
+    const data = payload?.data || {};
+    const eventId = data.eventId || payload?.eventId;
+
+    if (eventId && notificationEventIds.current.has(eventId)) return;
+    if (eventId) {
+      notificationEventIds.current.add(eventId);
+      window.setTimeout(
+        () => notificationEventIds.current.delete(eventId),
+        60_000
+      );
+    }
+
+    const title =
+      payload?.notification?.title ||
+      payload?.title ||
+      data.title ||
+      "SkillSwap";
+    const body =
+      payload?.notification?.body ||
+      payload?.body ||
+      data.body ||
+      "You have a new notification.";
+    const url =
+      typeof data.url === "string"
+        ? data.url
+        : typeof payload?.url === "string"
+          ? payload.url
+          : "/dashboard";
+
+    toast.info(
+      <div className="skillswap-notification-content">
+        <strong>{title}</strong>
+        <span>{body}</span>
+      </div>,
+      {
+        className: "skillswap-notification",
+        icon: <i className="bi bi-bell-fill" aria-hidden="true" />,
+        onClick: () => {
+          if (url.startsWith("/") && !url.startsWith("//")) {
+            window.location.assign(url);
+          }
+        },
+      }
+    );
   }, []);
 
   useEffect(() => {
@@ -93,30 +145,35 @@ export function AuthProvider({ children }) {
   }, [connectSocket, user?.id, user?.role]);
 
   useEffect(() => {
+    if (!user?.id || user.settings?.notifications === false) return;
+
+    syncNotificationToken().catch((error) => {
+      console.error("Unable to refresh Firebase notification token:", error);
+    });
+  }, [user?.id, user?.settings?.notifications]);
+
+  useEffect(() => {
+    if (!user?.id || user.settings?.notifications === false) return undefined;
+
+    const socket = connectSocket();
+    if (!socket) return undefined;
+
+    socket.on("notification:new", showNotification);
+    return () => socket.off("notification:new", showNotification);
+  }, [
+    connectSocket,
+    showNotification,
+    user?.id,
+    user?.role,
+    user?.settings?.notifications,
+  ]);
+
+  useEffect(() => {
     if (!user || user.settings?.notifications === false) return undefined;
 
     let unsubscribe;
     let ignore = false;
-    listenForNotifications((payload) => {
-      if (!("Notification" in window) || Notification.permission !== "granted") {
-        return;
-      }
-
-      const notification = new Notification(
-        payload.notification?.title || "SkillSwap",
-        {
-          body: payload.notification?.body || "You have a new notification.",
-          icon: "/favicon.svg",
-        }
-      );
-      notification.onclick = () => {
-        const url = payload.data?.url || "/dashboard";
-        if (url.startsWith("/") && !url.startsWith("//")) {
-          window.location.assign(url);
-        }
-        notification.close();
-      };
-    })
+    listenForNotifications(showNotification)
       .then((stopListening) => {
         if (ignore) stopListening();
         else unsubscribe = stopListening;
@@ -129,7 +186,7 @@ export function AuthProvider({ children }) {
       ignore = true;
       unsubscribe?.();
     };
-  }, [user]);
+  }, [showNotification, user]);
 
   return (
     <AuthContext.Provider
@@ -144,6 +201,15 @@ export function AuthProvider({ children }) {
       }}
     >
       {children}
+      <ToastContainer
+        position="bottom-right"
+        autoClose={6000}
+        closeOnClick
+        newestOnTop
+        pauseOnFocusLoss
+        pauseOnHover
+        limit={4}
+      />
     </AuthContext.Provider>
   );
 }

@@ -8619,3 +8619,25 @@ a {
     font-size: 8px;
   }
 }
+
+.Toastify__toast.skillswap-notification {
+  border-left: 4px solid #ff6900;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(23 35 58 / 18%);
+}
+
+.skillswap-notification-content {
+  display: grid;
+  gap: 4px;
+}
+
+.skillswap-notification-content strong {
+  color: #17233a;
+  font-size: 14px;
+}
+
+.skillswap-notification-content span {
+  color: #596579;
+  font-size: 13px;
+  line-height: 1.4;
+}

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
-import api from "../services/api";
 import {
   getAcceptedConnections,
   getPendingReceivedRequests,
 } from "../utils/skillRequests";
+import { useSkillRequests } from "../hooks/useSkillRequests";
 
 function getSkills(user) {
   if (Array.isArray(user?.skills)) {
@@ -21,32 +21,7 @@ function getSkills(user) {
 
 function TeacherDashboardPreview() {
   const { user: teacher } = useAuth();
-  const [requests, setRequests] = useState([]);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let ignore = false;
-    api.get("/requests")
-      .then(({ data }) => {
-        if (!ignore) {
-          setRequests(data.requests);
-          setError("");
-        }
-      })
-      .catch((error) => {
-        console.error("Unable to load teacher requests:", error);
-        if (!ignore) {
-          setError(
-            error.response?.data?.message ||
-              "Unable to load teacher requests."
-          );
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
+  const { requests, error } = useSkillRequests(Boolean(teacher));
 
   const skills = useMemo(() => getSkills(teacher), [teacher]);
   const incomingRequests = useMemo(

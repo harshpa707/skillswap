@@ -3,7 +3,7 @@ import { deleteToken, getToken, onMessage } from "firebase/messaging";
 import api from "./api";
 import { firebaseConfig, getFirebaseMessaging } from "../firebase/firebase";
 
-export const enableNotifications = async () => {
+const registerAndSaveToken = async () => {
   if (!("Notification" in window) || !("serviceWorker" in navigator)) {
     throw new Error("This browser does not support push notifications.");
   }
@@ -15,11 +15,6 @@ export const enableNotifications = async () => {
   const messaging = await getFirebaseMessaging();
   if (!messaging) {
     throw new Error("Firebase Messaging is not configured or supported.");
-  }
-
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    throw new Error("Notification permission was not granted.");
   }
 
   const serviceWorkerUrl = new URL(
@@ -46,6 +41,35 @@ export const enableNotifications = async () => {
 
   await api.post("/notifications/save-token", { fcmToken: token });
   return token;
+};
+
+export const enableNotifications = async () => {
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+    throw new Error("This browser does not support push notifications.");
+  }
+
+  if (!import.meta.env.VITE_FIREBASE_VAPID_KEY) {
+    throw new Error("VITE_FIREBASE_VAPID_KEY is not configured.");
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("Notification permission was not granted.");
+  }
+
+  return registerAndSaveToken();
+};
+
+export const syncNotificationToken = async () => {
+  if (
+    !("Notification" in window) ||
+    !("serviceWorker" in navigator) ||
+    Notification.permission !== "granted"
+  ) {
+    return null;
+  }
+
+  return registerAndSaveToken();
 };
 
 export const disableNotifications = async () => {

@@ -132,12 +132,19 @@ export const createMessage = async (req, res) => {
         .emit("message:new", serializedMessage);
     }
 
-    await notifyUser({
-      id: recipientId,
-      role: toRole,
+    const notification = {
       title: "New SkillSwap message",
       body: `${req.user.name || "A SkillSwap member"} sent you a message.`,
       url: "/messages",
+      type: "message",
+      eventId: serializedMessage.id,
+    };
+    io?.to(getUserRoom(recipientId, toRole)).emit("notification:new", notification);
+
+    await notifyUser({
+      id: recipientId,
+      role: toRole,
+      ...notification,
     });
 
     return res.status(201).json({

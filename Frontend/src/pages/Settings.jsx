@@ -23,6 +23,7 @@ function Settings() {
   );
 
   const [saving, setSaving] = useState(false);
+  const [testingNotification, setTestingNotification] = useState(false);
 
   const saveSettings = async () => {
     setSaving(true);
@@ -84,6 +85,42 @@ function Settings() {
     }
   };
 
+  const sendTestNotification = async () => {
+    setTestingNotification(true);
+
+    try {
+      const { data } = await api.post("/notifications/send-test");
+      if (!data.successCount) {
+        throw new Error(
+          data.failureCount
+            ? "Firebase could not deliver the test notification."
+            : "No active push token was found for this account."
+        );
+      }
+
+      await Swal.fire({
+        icon: "success",
+        title: "Test Notification Sent",
+        text: "Check this browser or device for the notification.",
+        confirmButtonColor: "#ff6900",
+      });
+    } catch (error) {
+      console.error("Unable to send test notification:", error);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Test Notification Failed",
+        text:
+          error.response?.data?.message ||
+          error.message ||
+          "Unable to send a test notification.",
+        confirmButtonColor: "#ff6900",
+      });
+    } finally {
+      setTestingNotification(false);
+    }
+  };
+
   return (
     <DashboardPageLayout title="Settings">
       <section className="dashboard-panel">
@@ -132,10 +169,24 @@ function Settings() {
         <button
           className="btn btn-primary mt-4"
           onClick={saveSettings}
-          disabled={saving}
+          disabled={saving || testingNotification}
         >
           {saving ? "Saving..." : "Save Settings"}
         </button>
+
+        {notifications && (
+          <button
+            className="btn btn-outline-primary mt-4 ms-2"
+            onClick={sendTestNotification}
+            disabled={
+              saving ||
+              testingNotification ||
+              user?.settings?.notifications !== true
+            }
+          >
+            {testingNotification ? "Sending..." : "Send Test Notification"}
+          </button>
+        )}
       </section>
     </DashboardPageLayout>
   );

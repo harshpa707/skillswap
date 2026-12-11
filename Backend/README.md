@@ -43,6 +43,6 @@ development). Push delivery is sent for new requests, accepted requests, and
 messages; notification preferences are honored. The API remains available when
 Firebase Admin credentials are not configured, but push delivery will not work.
 
-The previous example environment file contained credentials. Rotate the exposed
-database password, JWT secret, and Firebase service-account key, then keep real
-credentials only in ignored local environment files or a secret manager.
+The previous example environment file contained credentials. Rotate every
+credential that was exposed, then keep real credentials only in ignored local
+environment files or a secret manager.

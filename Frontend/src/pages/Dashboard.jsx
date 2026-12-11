@@ -1,14 +1,14 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
-import api from "../services/api";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import {
   getAcceptedConnections,
   getPendingRequestsForUser,
 } from "../utils/skillRequests";
 import { useSiteContent } from "../content/siteContentState";
+import { useSkillRequests } from "../hooks/useSkillRequests";
 
 function Dashboard() {
   const { user: currentUser } = useAuth();
@@ -16,8 +16,7 @@ function Dashboard() {
   const location = useLocation();
   const navigate = useNavigate();
   const showConnections = location.hash === "#my-connections-panel";
-  const [requests, setRequests] = useState([]);
-  const [error, setError] = useState("");
+  const { requests, error } = useSkillRequests(Boolean(currentUser));
   const mySkills = useMemo(() => {
     if (Array.isArray(currentUser?.skills)) {
       return currentUser.skills.filter(
@@ -29,27 +28,6 @@ function Dashboard() {
       ? currentUser.skills.split(",").map((skill) => skill.trim()).filter(Boolean)
       : [];
   }, [currentUser]);
-
-  useEffect(() => {
-    let ignore = false;
-    api.get("/requests")
-      .then(({ data }) => {
-        if (!ignore) setRequests(data.requests);
-      })
-      .catch((requestError) => {
-        console.error("Unable to load dashboard requests:", requestError);
-        if (!ignore) {
-          setError(
-            requestError.response?.data?.message ||
-              "Unable to load your requests."
-          );
-        }
-      });
-
-    return () => {
-      ignore = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (showConnections && location.hash === "#my-connections-panel") {

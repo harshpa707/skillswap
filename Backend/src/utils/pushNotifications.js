@@ -6,7 +6,10 @@ const invalidTokenErrors = new Set([
   "messaging/registration-token-not-registered",
 ]);
 
-export async function sendPushToAccount(account, { title, body, url }) {
+export async function sendPushToAccount(
+  account,
+  { title, body, url, type = "general", eventId }
+) {
   const messaging = getFirebaseMessaging();
   if (!messaging) {
     throw new Error("Firebase Admin credentials are not configured.");
@@ -21,6 +24,8 @@ export async function sendPushToAccount(account, { title, body, url }) {
     url,
     process.env.CLIENT_URL || "http://localhost:5173"
   ).toString();
+  const data = { url, type };
+  if (eventId) data.eventId = eventId;
   let successCount = 0;
   let failureCount = 0;
   const invalidTokens = [];
@@ -30,7 +35,7 @@ export async function sendPushToAccount(account, { title, body, url }) {
     const response = await messaging.sendEachForMulticast({
       tokens: batch,
       notification: { title, body },
-      data: { url },
+      data,
       webpush: { fcmOptions: { link } },
     });
 
@@ -73,7 +78,15 @@ export async function sendPushToAccount(account, { title, body, url }) {
   return { successCount, failureCount };
 }
 
-export async function notifyUser({ id, role, title, body, url }) {
+export async function notifyUser({
+  id,
+  role,
+  title,
+  body,
+  url,
+  type = "general",
+  eventId,
+}) {
   try {
     const Model = modelForRole(role);
     if (!Model) {
@@ -83,7 +96,7 @@ export async function notifyUser({ id, role, title, body, url }) {
     const account = await Model.findById(id).select("role fcmTokens settings");
     if (!account) return;
 
-    await sendPushToAccount(account, { title, body, url });
+    await sendPushToAccount(account, { title, body, url, type, eventId });
   } catch (error) {
     console.error("Unable to deliver push notification:", error);
   }

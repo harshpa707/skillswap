@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import SkillRequest from "../models/SkillRequest.js";
 import { findAccount, normalizeRole } from "../utils/accounts.js";
 import { notifyUser } from "../utils/pushNotifications.js";
+import { getUserRoom } from "../sockets/sockets.js";
 
 function toIdentity(account) {
   return {
@@ -117,12 +118,22 @@ export const createRequest = async (req, res) => {
       skill: cleanSkill,
     });
 
-    await notifyUser({
-      id: recipientId,
-      role: toRole,
+    const notification = {
       title: "New skill request",
       body: `${req.user.name || "A SkillSwap member"} requested ${cleanSkill}.`,
       url: "/requests",
+      type: "request",
+      eventId: String(request._id),
+    };
+    req.app
+      .get("io")
+      ?.to(getUserRoom(recipientId, toRole))
+      .emit("notification:new", notification);
+
+    await notifyUser({
+      id: recipientId,
+      role: toRole,
+      ...notification,
     });
 
     return res.status(201).json({
@@ -183,12 +194,25 @@ export const updateRequest = async (req, res) => {
     request.status = status;
     await request.save();
 
+    const accepted = status === "Accepted";
+    const notification = {
+      title: accepted ? "Skill request accepted" : "Skill request declined",
+      body: accepted
+        ? `Your request for ${request.skill} was accepted.`
+        : `Your request for ${request.skill} was declined.`,
+      url: "/requests",
+      type: accepted ? "request_accepted" : "request_rejected",
+      eventId: `${request._id}:${status}`,
+    };
+    req.app
+      .get("io")
+      ?.to(getUserRoom(request.fromId, request.fromRole))
+      .emit("notification:new", notification);
+
     await notifyUser({
       id: request.fromId,
       role: request.fromRole,
-      title: "Skill request accepted",
-      body: `Your request for ${request.skill} was accepted.`,
-      url: "/requests",
+      ...notification,
     });
 
     return res.status(200).json({
