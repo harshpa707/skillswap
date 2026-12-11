@@ -81,6 +81,26 @@ function DashboardPageLayout({ title, children }) {
               className={({ isActive }) =>
                 `dashboard-nav-link${isActive ? " active" : ""}`
               }
+              to="/availability"
+              onClick={closeSidebar}
+            >
+              <i className="bi bi-calendar-week"></i>
+              <span>My Availability</span>
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
+              to="/sessions"
+              onClick={closeSidebar}
+            >
+              <i className="bi bi-calendar-check"></i>
+              <span>My Sessions</span>
+            </NavLink>
+            <NavLink
+              className={({ isActive }) =>
+                `dashboard-nav-link${isActive ? " active" : ""}`
+              }
               to="/requests"
               onClick={closeSidebar}
             >

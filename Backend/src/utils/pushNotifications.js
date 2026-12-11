@@ -1,5 +1,6 @@
 import { getFirebaseMessaging } from "../config/firebaseAdmin.js";
 import { modelForRole } from "./accounts.js";
+import { isUserOnline } from "../sockets/sockets.js";
 
 const invalidTokenErrors = new Set([
   "messaging/invalid-registration-token",
@@ -95,6 +96,13 @@ export async function notifyUser({
 
     const account = await Model.findById(id).select("role fcmTokens settings");
     if (!account) return;
+
+    if (
+      account.settings?.notifications !== false &&
+      isUserOnline(id, role)
+    ) {
+      return;
+    }
 
     await sendPushToAccount(account, { title, body, url, type, eventId });
   } catch (error) {

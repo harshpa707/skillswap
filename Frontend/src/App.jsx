@@ -16,6 +16,9 @@ import Requests from "./pages/Requests";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
 import Explore from "./pages/Explore";
+import TeacherAvailability from "./pages/TeacherAvailability";
+import BookSession from "./pages/BookSession";
+import MySessions from "./pages/MySessions";
 import PublicProfile from "./pages/PublicProfile";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminProtectedRoute from "./admin/AdminProtectedRoute";
@@ -116,6 +119,33 @@ function App() {
         element={
           <ProtectedRoute>
             <Settings />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/availability"
+        element={
+          <ProtectedRoute>
+            <TeacherAvailability />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/book-session/:teacherId"
+        element={
+          <ProtectedRoute>
+            <BookSession />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/sessions"
+        element={
+          <ProtectedRoute>
+            <MySessions />
           </ProtectedRoute>
         }
       />

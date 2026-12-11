@@ -25,6 +25,39 @@ const teacherSchema = new mongoose.Schema(
       trim: true,
     },
 
+    availability: {
+      timezone: {
+        type: String,
+        default: "Asia/Kolkata",
+      },
+      weeklySchedule: [
+        {
+          dayOfWeek: {
+            type: Number,
+            min: 0,
+            max: 6,
+            required: true,
+          },
+          enabled: {
+            type: Boolean,
+            default: false,
+          },
+          slots: [
+            {
+              startTime: {
+                type: String,
+                required: true,
+              },
+              endTime: {
+                type: String,
+                required: true,
+              },
+            },
+          ],
+        },
+      ],
+    },
+
     contact: {
       type: String,
       default: "",

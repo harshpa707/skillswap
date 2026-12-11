@@ -77,6 +77,45 @@ export function AuthProvider({ children }) {
           ? payload.url
           : "/dashboard";
 
+    if (
+      document.visibilityState === "hidden" &&
+      "Notification" in window &&
+      Notification.permission === "granted"
+    ) {
+      const options = {
+        body,
+        icon: "/favicon.svg",
+        data: { url, eventId },
+      };
+      const displayNotification = (registration) => {
+        if (registration) {
+          registration.showNotification(title, options).catch((error) => {
+            console.error("Unable to show background notification:", error);
+          });
+          return;
+        }
+
+        const notification = new Notification(title, options);
+        notification.onclick = () => {
+          window.focus();
+          if (url.startsWith("/") && !url.startsWith("//")) {
+            window.location.assign(url);
+          }
+        };
+      };
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .getRegistration("/")
+          .then(displayNotification)
+          .catch((error) => {
+            console.error("Unable to access notification service worker:", error);
+          });
+      } else {
+        displayNotification(null);
+      }
+    }
+
     toast.info(
       <div className="skillswap-notification-content">
         <strong>{title}</strong>

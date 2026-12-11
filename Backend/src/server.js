@@ -16,6 +16,7 @@ import adminRoutes from "./routes/adminRoutes.js";
 import siteContentRoutes from "./routes/siteContentRoutes.js";
 
 import { initializeSocket } from "../src/sockets/sockets.js";
+import sessionRoutes from "./routes/sessionRoutes.js";
 
 const app = express();
 
@@ -60,12 +61,13 @@ app.use("/api/messages", messageRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/content", siteContentRoutes);
+app.use("/api/sessions", sessionRoutes);
 const server = http.createServer(app);
 
 // Initialize Socket.IO
 const io = initializeSocket(server, allowedOrigins);
 
-// Make io available inside controllers
+
 app.set("io", io);
 
 const PORT = process.env.PORT || 5000;
