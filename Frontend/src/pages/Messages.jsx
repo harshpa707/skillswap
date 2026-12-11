@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
@@ -75,6 +76,7 @@ const formatDate = (date) => {
 function Messages() {
   const content = useSiteContent();
   const { user: currentUser, connectSocket } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // States
   const [requests, setRequests] = useState([]);
@@ -209,40 +211,29 @@ function Messages() {
   }, [requests, currentUser]);
 
   // ----------------------------------
-  // AUTOMATICALLY SELECT FIRST CONTACT
-  // ----------------------------------
-
-  useEffect(() => {
-    if (!loading && connections.length > 0) {
-      const selectedStillExists = connections.some(
-        (contact) =>
-          matchesRequestAccount(contact, selectedContact)
-      );
-
-      if (!selectedStillExists) {
-        setSelectedContact(connections[0]);
-      }
-    }
-
-    if (connections.length === 0) {
-      setSelectedContact(null);
-    }
-  }, [connections, selectedContact, loading]);
-
-  // ----------------------------------
   // ACTIVE CONTACT
   // ----------------------------------
 
   const activeContact = useMemo(() => {
-    return (
-      connections.find((contact) =>
-        matchesRequestAccount(
-          contact,
-          selectedContact
+    const requestedContact = searchParams.get("contact");
+    const requestedRole = searchParams.get("role");
+    const requestedConnection = requestedContact
+      ? connections.find(
+          (contact) =>
+            String(contact.id || contact.email || "") === requestedContact &&
+            (!requestedRole || contact.role === requestedRole)
         )
-      ) || null
+      : null;
+
+    return (
+      requestedConnection ||
+      connections.find((contact) =>
+        matchesRequestAccount(contact, selectedContact)
+      ) ||
+      (!loading ? connections[0] : null) ||
+      null
     );
-  }, [connections, selectedContact]);
+  }, [connections, loading, searchParams, selectedContact]);
 
   // ----------------------------------
   // GET CONVERSATION MESSAGES
@@ -389,6 +380,10 @@ function Messages() {
 
   const handleSelectContact = (contact) => {
     setSelectedContact(contact);
+    setSearchParams({
+      contact: String(contact.id || contact.email || ""),
+      role: contact.role || "",
+    });
     setMessageText("");
     setShowMobileContacts(false);
   };

@@ -28,9 +28,7 @@ function TeacherSignup() {
       [name]:
         name === "name"
           ? value.replace(/[^A-Za-z ]/g, "").slice(0, 34)
-          : name === "password" || name === "confirmPassword"
-            ? value.slice(0, 14)
-            : value,
+          : value,
     }));
 
     setErrors((prev) => ({ ...prev, [name]: "" }));
@@ -62,24 +60,8 @@ function TeacherSignup() {
       newErrors.skills = "Please enter your specialization.";
     }
 
-    if (!formData.password) {
+    if (!formData.password.trim()) {
       newErrors.password = "Password is required.";
-    } else if (
-      formData.password.length < 3 ||
-      formData.password.length > 14
-    ) {
-      newErrors.password = "Password must be between 3 and 14 characters.";
-    } else if (
-      !/[A-Z]/.test(formData.password) ||
-      !/[a-z]/.test(formData.password)
-    ) {
-      newErrors.password = "Use uppercase and lowercase letters.";
-    }
-
-    if (!formData.confirmPassword) {
-      newErrors.confirmPassword = "Confirm password is required.";
-    } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match.";
     }
 
     if (Object.values(newErrors).some(Boolean)) {

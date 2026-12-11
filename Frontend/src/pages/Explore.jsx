@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import Navbar_section from "../components/Navbar_section";
 import Footer from "../components/Footer";
@@ -100,12 +100,13 @@ function Explore() {
   const content = useSiteContent();
   const { category = "all" } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const activeCategory =
     categoryMap[category] || "All Categories";
 
   const { user: currentUser } = useAuth();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("search") || "");
   const [favorites, setFavorites] = useState([]);
   const [showAllPeople, setShowAllPeople] = useState(false);
   const [dismissedPeople, setDismissedPeople] = useState([]);

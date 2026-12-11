@@ -1,11 +1,13 @@
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import DashboardPageLayout from "../components/DashboardPageLayout";
+import api from "../services/api";
 import {
   getAcceptedConnections,
   getPendingRequestsForUser,
+  matchesRequestAccount,
 } from "../utils/skillRequests";
 import { useSiteContent } from "../content/siteContentState";
 import { useSkillRequests } from "../hooks/useSkillRequests";
@@ -15,6 +17,9 @@ function Dashboard() {
   const content = useSiteContent();
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchText, setSearchText] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [messageSearchError, setMessageSearchError] = useState("");
   const showConnections = location.hash === "#my-connections-panel";
   const { requests, error } = useSkillRequests(Boolean(currentUser));
   const mySkills = useMemo(() => {
@@ -53,6 +58,103 @@ function Dashboard() {
     () => getAcceptedConnections(requests, currentUser),
     [currentUser, requests]
   );
+  const searchableSkills = useMemo(() => {
+    const skills = [
+      ...mySkills,
+      ...connections.flatMap((connection) => connection.skills),
+    ];
+    const uniqueSkills = new Map();
+
+    skills.forEach((skill) => {
+      if (typeof skill === "string" && skill.trim()) {
+        uniqueSkills.set(skill.trim().toLowerCase(), skill.trim());
+      }
+    });
+
+    return Array.from(uniqueSkills.values());
+  }, [connections, mySkills]);
+  const searchResults = useMemo(() => {
+    const query = searchText.trim().toLowerCase();
+    if (!query) return { contacts: [], skills: [], messages: [] };
+
+    const matchingContacts = connections
+      .filter((contact) =>
+        [contact.name, contact.email].some(
+          (value) =>
+            typeof value === "string" && value.toLowerCase().includes(query)
+        )
+      )
+      .slice(0, 5);
+    const matchingSkills = searchableSkills
+      .filter((skill) => skill.toLowerCase().includes(query))
+      .slice(0, 5);
+    const matchingMessages = messages
+      .map((message) => {
+        const otherAccount = matchesRequestAccount(message.from, currentUser)
+          ? message.to
+          : matchesRequestAccount(message.to, currentUser)
+            ? message.from
+            : null;
+        const contact = connections.find((person) =>
+          matchesRequestAccount(person, otherAccount)
+        );
+
+        return { message, contact };
+      })
+      .filter(
+        ({ message, contact }) =>
+          contact &&
+          (message.text?.toLowerCase().includes(query) ||
+            contact.name?.toLowerCase().includes(query))
+      )
+      .slice(0, 5);
+
+    return {
+      contacts: matchingContacts,
+      skills: matchingSkills,
+      messages: matchingMessages,
+    };
+  }, [connections, currentUser, messages, searchText, searchableSkills]);
+  const hasSearchResults =
+    searchResults.contacts.length > 0 ||
+    searchResults.skills.length > 0 ||
+    searchResults.messages.length > 0;
+
+  useEffect(() => {
+    if (!currentUser) return undefined;
+
+    let ignore = false;
+    api
+      .get("/messages")
+      .then(({ data }) => {
+        if (!ignore) {
+          setMessages(Array.isArray(data.messages) ? data.messages : []);
+          setMessageSearchError("");
+        }
+      })
+      .catch((loadError) => {
+        console.error("Unable to load dashboard search messages:", loadError);
+        if (!ignore) {
+          setMessageSearchError(
+            loadError.response?.data?.message ||
+              "Message search is currently unavailable."
+          );
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [currentUser]);
+
+  const openMessages = (contact) => {
+    const params = new URLSearchParams({
+      contact: String(contact.id || contact.email || ""),
+      role: contact.role || "",
+    });
+    navigate(`/messages?${params.toString()}`);
+  };
+
   const pendingRequestCount = getPendingRequestsForUser(
     requests,
     currentUser
@@ -95,9 +197,103 @@ function Dashboard() {
               </p>
             </section>
 
-            <div className="dashboard-search">
-              <i className="bi bi-search"></i>
-              <input type="text" placeholder="Search skills..." />
+            <div className="dashboard-search-wrapper">
+              <div className="dashboard-search">
+                <i className="bi bi-search"></i>
+                <input
+                  type="text"
+                  placeholder="Search contacts, skills, messages..."
+                  aria-label="Search contacts, skills, and messages"
+                  aria-expanded={Boolean(searchText.trim())}
+                  aria-controls="dashboard-search-results"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                />
+                {searchText && (
+                  <button
+                    type="button"
+                    className="dashboard-search-clear"
+                    aria-label="Clear search"
+                    onClick={() => setSearchText("")}
+                  >
+                    <i className="bi bi-x"></i>
+                  </button>
+                )}
+              </div>
+              {searchText.trim() && (
+                <div
+                  className="dashboard-search-results"
+                  id="dashboard-search-results"
+                  role="region"
+                  aria-label="Search results"
+                >
+                  {messageSearchError && (
+                    <p className="dashboard-search-error" role="status">
+                      {messageSearchError}
+                    </p>
+                  )}
+                  {!hasSearchResults ? (
+                    <p className="dashboard-search-empty">
+                      No matching contacts, skills, or messages.
+                    </p>
+                  ) : (
+                    <>
+                      {searchResults.contacts.length > 0 && (
+                        <div className="dashboard-search-group">
+                          <h6>Contacts</h6>
+                          {searchResults.contacts.map((contact) => (
+                            <button
+                              type="button"
+                              key={`contact-${contact.id || contact.email}`}
+                              onClick={() => openMessages(contact)}
+                            >
+                              <i className="bi bi-person-circle"></i>
+                              <span>{contact.name || contact.email}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {searchResults.skills.length > 0 && (
+                        <div className="dashboard-search-group">
+                          <h6>Skills</h6>
+                          {searchResults.skills.map((skill) => (
+                            <button
+                              type="button"
+                              key={`skill-${skill.toLowerCase()}`}
+                              onClick={() =>
+                                navigate(
+                                  `/explore?search=${encodeURIComponent(skill)}`
+                                )
+                              }
+                            >
+                              <i className="bi bi-book-half"></i>
+                              <span>{skill}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {searchResults.messages.length > 0 && (
+                        <div className="dashboard-search-group">
+                          <h6>Messages</h6>
+                          {searchResults.messages.map(({ message, contact }) => (
+                            <button
+                              type="button"
+                              key={`message-${message.id}`}
+                              onClick={() => openMessages(contact)}
+                            >
+                              <i className="bi bi-chat-dots"></i>
+                              <span>
+                                <strong>{contact.name || "Contact"}</strong>
+                                <small>{message.text}</small>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

@@ -73,20 +73,8 @@ function SignupAccountForm({ role }) {
     }
 
 
-    if (!password) {
+    if (!password.trim()) {
       newErrors.password = "Password is required.";
-    } else if (password.length < 3 || password.length > 14) {
-      newErrors.password = "Password must be between 3 and 14 characters.";
-    } else if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
-      newErrors.password =
-        "Password must contain uppercase and lowercase letters.";
-    }
-
-  
-    if (!confirmPassword) {
-      newErrors.confirmPassword = "Confirm password is required.";
-    } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match.";
     }
 
 
@@ -244,7 +232,7 @@ function SignupAccountForm({ role }) {
             aria-label="Password"
             value={password}
             onChange={(event) => {
-              setPassword(event.target.value.slice(0, 14));
+              setPassword(event.target.value);
 
               setErrors((previous) => ({
                 ...previous,
@@ -268,7 +256,7 @@ function SignupAccountForm({ role }) {
             aria-label="Confirm password"
             value={confirmPassword}
             onChange={(event) => {
-              setConfirmPassword(event.target.value.slice(0, 14));
+              setConfirmPassword(event.target.value);
 
               setErrors((previous) => ({
                 ...previous,

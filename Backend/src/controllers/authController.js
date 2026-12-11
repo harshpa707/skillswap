@@ -24,7 +24,8 @@ async function registerUser(req, res, Model, role) {
       typeof email !== "string" ||
       (typeof skills !== "string" &&
         !(role === "Student" && Array.isArray(skills))) ||
-      typeof password !== "string"
+      typeof password !== "string" ||
+      !password.trim()
     ) {
       return res.status(400).json({
         success: false,
@@ -109,19 +110,6 @@ async function registerUser(req, res, Model, role) {
           message: "Please enter a valid phone number.",
         });
       }
-    }
-
-    if (
-      password.length < 3 ||
-      password.length > 14 ||
-      !/[A-Z]/.test(password) ||
-      !/[a-z]/.test(password)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Password must be 3-14 characters with uppercase and lowercase letters.",
-      });
     }
 
     const existingAccount = await Promise.all([

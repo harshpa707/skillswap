@@ -13,6 +13,9 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const socketRef = useRef(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    window.matchMedia("(max-width: 767.98px)").matches
+  );
 
   const refreshUser = useCallback(async () => {
     setLoading(true);
@@ -89,6 +92,14 @@ export function AuthProvider({ children }) {
         },
       }
     );
+  }, []);
+
+  useEffect(() => {
+    const mobileViewport = window.matchMedia("(max-width: 767.98px)");
+    const updateViewport = (event) => setIsMobileViewport(event.matches);
+
+    mobileViewport.addEventListener("change", updateViewport);
+    return () => mobileViewport.removeEventListener("change", updateViewport);
   }, []);
 
   useEffect(() => {
@@ -202,7 +213,7 @@ export function AuthProvider({ children }) {
     >
       {children}
       <ToastContainer
-        position="bottom-right"
+        position={isMobileViewport ? "top-center" : "bottom-right"}
         autoClose={6000}
         closeOnClick
         newestOnTop
