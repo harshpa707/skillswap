@@ -2,6 +2,7 @@ import Swal from "sweetalert2";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
 import { useSiteContent } from "../content/siteContentState";
+import AnimatedText from "./AnimatedText";
 
 function HowItWorks({ studentMode = false }) {
   const navigate = useNavigate();
@@ -61,12 +62,17 @@ function HowItWorks({ studentMode = false }) {
     return (
       <section className="how-section student-how-section" id="how-it-works">
         <div className="container">
-          <h2>{content.student_how_heading ?? "How It Works?"}</h2>
+          <h2>
+            <AnimatedText>
+              {content.student_how_heading ?? "How It Works?"}
+            </AnimatedText>
+          </h2>
           <div className="student-steps-grid">
             {studentSteps.map((step, index) => (
               <Link
                 className="student-step"
                 key={step.title}
+                style={{ animationDelay: `${index * 120}ms` }}
                 to={step.to}
                 onClick={(event) => handleStepClick(event, step)}
                 aria-label={`${step.title}: ${step.description}`}
@@ -76,9 +82,13 @@ function HowItWorks({ studentMode = false }) {
                 </span>
                 <div>
                   <h3>
-                    {index + 1}. {step.title}
+                    <AnimatedText>
+                      {index + 1}. {step.title}
+                    </AnimatedText>
                   </h3>
-                  <p>{step.description}</p>
+                  <p>
+                    <AnimatedText>{step.description}</AnimatedText>
+                  </p>
                 </div>
                 {index < studentSteps.length - 1 && (
                   <i className="bi bi-arrow-right student-step-arrow"></i>
@@ -141,12 +151,20 @@ function HowItWorks({ studentMode = false }) {
 
           <div>
             <span className="how-subtitle">
-              {content.home_how_subtitle ?? "YOUR JOURNEY STARTS HERE"}
+              <AnimatedText>
+                {content.home_how_subtitle ?? "YOUR JOURNEY STARTS HERE"}
+              </AnimatedText>
             </span>
-            <h2>{content.home_how_heading ?? "How SkillSwap Works?"}</h2>
+            <h2>
+              <AnimatedText>
+                {content.home_how_heading ?? "How SkillSwap Works?"}
+              </AnimatedText>
+            </h2>
             <p>
-              {content.home_how_description ??
-                "Learn something new. Share what you know. Grow together."}
+              <AnimatedText>
+                {content.home_how_description ??
+                  "Learn something new. Share what you know. Grow together."}
+              </AnimatedText>
             </p>
           </div>
 
@@ -160,12 +178,15 @@ function HowItWorks({ studentMode = false }) {
               <Link
                 className="journey-card"
                 to={step.to}
+                style={{ animationDelay: `${index * 120}ms` }}
                 onClick={(event) => handleStepClick(event, step)}
                 aria-label={`${step.title}: ${step.description}`}
               >
                 {/* Number */}
                 <div className="journey-top">
-                  <span className="journey-number">{step.number}</span>
+                  <span className="journey-number">
+                    <AnimatedText>{step.number}</AnimatedText>
+                  </span>
 
                   {index !== steps.length - 1 && (
                     <span className="journey-connector">
@@ -180,14 +201,18 @@ function HowItWorks({ studentMode = false }) {
                 </div>
 
                 {/* Content */}
-                <h4>{step.title}</h4>
+                <h4>
+                  <AnimatedText>{step.title}</AnimatedText>
+                </h4>
 
-                <p>{step.description}</p>
+                <p>
+                  <AnimatedText>{step.description}</AnimatedText>
+                </p>
 
                 {/* Tag */}
                 <span className="journey-tag">
                   <i className="bi bi-check-circle-fill"></i>
-                  {step.tag}
+                  <AnimatedText>{step.tag}</AnimatedText>
                 </span>
               </Link>
             </div>
@@ -199,14 +224,18 @@ function HowItWorks({ studentMode = false }) {
           <div className="how-bottom-icon">
             <i className="bi bi-stars"></i>
           </div>
-
           <div>
             <h5>
-              {content.home_how_bottom_title ?? "Knowledge is better when shared!"}
+              <AnimatedText>
+                {content.home_how_bottom_title ??
+                  "Knowledge is better when shared!"}
+              </AnimatedText>
             </h5>
             <p>
-              {content.home_how_bottom_description ??
-                "Everyone has something to teach and something to learn."}
+              <AnimatedText>
+                {content.home_how_bottom_description ??
+                  "Everyone has something to teach and something to learn."}
+              </AnimatedText>
             </p>
           </div>
         </div>

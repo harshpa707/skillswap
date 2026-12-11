@@ -1,6 +1,7 @@
 
 import { Container } from "react-bootstrap";
 import { useSiteContent } from "../content/siteContentState";
+import AnimatedText from "./AnimatedText";
 
 function Footer() {
   const content = useSiteContent();
@@ -10,22 +11,27 @@ function Footer() {
         <div className="footer-main">
 
           {/* Brand Section */}
-          <div className="footer-brand">
+          <div className="footer-brand" style={{ animationDelay: "0ms" }}>
             <a href="#home" className="brand footer-logo">
               <span className="brand-mark">
                 <i className="bi bi-arrow-left-right"></i>
               </span>
-
-              <span>
+              <AnimatedText>
                 Skill<span className="orange">Swap</span>
-              </span>
+              </AnimatedText>
             </a>
 
-            <small>{content.home_footer_tagline ?? "Learn. Share. Grow."}</small>
+            <small>
+              <AnimatedText>
+                {content.home_footer_tagline ?? "Learn. Share. Grow."}
+              </AnimatedText>
+            </small>
 
             <p>
-              {content.home_footer_description ??
-                "A skill exchange platform for learners and creators worldwide."}
+              <AnimatedText>
+                {content.home_footer_description ??
+                  "A skill exchange platform for learners and creators worldwide."}
+              </AnimatedText>
             </p>
 
             <div className="social-links">
@@ -52,25 +58,33 @@ function Footer() {
           </div>
 
           {/* Quick Links */}
-          <div className="footer-column">
-            <h3>{content.home_footer_quick_links_heading ?? "Quick Links"}</h3>
+          <div className="footer-column" style={{ animationDelay: "140ms" }}>
+            <h3>
+              <AnimatedText>
+                {content.home_footer_quick_links_heading ?? "Quick Links"}
+              </AnimatedText>
+            </h3>
 
-            <a href="#home">Home</a>
-            <a href="#categories">Explore</a>
-            <a href="#experts">About</a>
-            <a href="#footer">Contact</a>
-            <a href="#footer">FAQs</a>
+            <a href="#home"><AnimatedText>Home</AnimatedText></a>
+            <a href="#categories"><AnimatedText>Explore</AnimatedText></a>
+            <a href="#experts"><AnimatedText>About</AnimatedText></a>
+            <a href="#footer"><AnimatedText>Contact</AnimatedText></a>
+            <a href="#footer"><AnimatedText>FAQs</AnimatedText></a>
           </div>
 
           {/* Resources */}
-          <div className="footer-column">
-            <h3>{content.home_footer_resources_heading ?? "Resources"}</h3>
+          <div className="footer-column" style={{ animationDelay: "280ms" }}>
+            <h3>
+              <AnimatedText>
+                {content.home_footer_resources_heading ?? "Resources"}
+              </AnimatedText>
+            </h3>
 
-            <a href="#footer">Help Center</a>
-            <a href="#footer">Community</a>
-            <a href="#footer">Blog</a>
-            <a href="#footer">Terms & Conditions</a>
-            <a href="#footer">Privacy Policy</a>
+            <a href="#footer"><AnimatedText>Help Center</AnimatedText></a>
+            <a href="#footer"><AnimatedText>Community</AnimatedText></a>
+            <a href="#footer"><AnimatedText>Blog</AnimatedText></a>
+            <a href="#footer"><AnimatedText>Terms &amp; Conditions</AnimatedText></a>
+            <a href="#footer"><AnimatedText>Privacy Policy</AnimatedText></a>
           </div>
 
         </div>
@@ -78,11 +92,13 @@ function Footer() {
         {/* Footer Bottom */}
         <div className="footer-bottom">
           <span>
-            {content.home_footer_copyright ??
-              "© 2025 SkillSwap. All rights reserved."}
+            <AnimatedText>
+              {content.home_footer_copyright ??
+                "© 2025 SkillSwap. All rights reserved."}
+            </AnimatedText>
           </span>
 
-          <span>Made with ❤️ for Harsh</span>
+          <span><AnimatedText>Made with ❤️ for Harsh</AnimatedText></span>
         </div>
       </Container>
     </footer>

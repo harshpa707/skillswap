@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useSiteContent } from "../content/siteContentState";
+import AnimatedText from "./AnimatedText";
 
 function Categories({ studentMode = false }) {
   const content = useSiteContent();
@@ -56,15 +57,24 @@ function Categories({ studentMode = false }) {
       {/* Heading */}
       {studentMode ? (
         <div className="student-section-heading">
-          <h2>{content.home_categories_heading ?? "Popular Categories"}</h2>
+          <h2>
+            <AnimatedText>
+              {content.home_categories_heading ?? "Popular Categories"}
+            </AnimatedText>
+          </h2>
           <Link to="/explore/all">
-            View All <i className="bi bi-arrow-right"></i>
+            <AnimatedText>View All</AnimatedText>
+            <i className="bi bi-arrow-right"></i>
           </Link>
         </div>
       ) : (
         <div className="popular-heading">
           <span className="heading-line"></span>
-          <h2>{content.home_categories_heading ?? "Popular Categories"}</h2>
+          <h2>
+            <AnimatedText>
+              {content.home_categories_heading ?? "Popular Categories"}
+            </AnimatedText>
+          </h2>
           <span className="heading-line"></span>
         </div>
       )}
@@ -72,8 +82,10 @@ function Categories({ studentMode = false }) {
       {/* Subtitle */}
       {!studentMode && (
         <p className="popular-subtitle">
-          {content.home_categories_description ??
-            "Explore skills across various categories"}
+          <AnimatedText>
+            {content.home_categories_description ??
+              "Explore skills across various categories"}
+          </AnimatedText>
         </p>
       )}
 
@@ -81,7 +93,7 @@ function Categories({ studentMode = false }) {
       <div
         className={studentMode ? "student-category-grid" : "row category-row"}
       >
-        {categories.map((item) => {
+        {categories.map((item, index) => {
           const category = item.name.toLowerCase();
 
           return (
@@ -89,23 +101,29 @@ function Categories({ studentMode = false }) {
               <Link
                 className="category-card student-category-card"
                 key={item.name}
+                style={{ animationDelay: `${index * 80}ms` }}
                 to={`/explore/${category}`}
               >
                 <div className={`category-icon ${item.color}`}>
                   <i className={`bi ${item.icon}`}></i>
                 </div>
-                <p>{item.name}</p>
+                <p>
+                  <AnimatedText>{item.name}</AnimatedText>
+                </p>
               </Link>
             ) : (
               <div className="col category-col" key={item.name}>
                 <Link
                   className="category-card category-card-link"
+                  style={{ animationDelay: `${index * 80}ms` }}
                   to={`/explore/${category}`}
                 >
                   <div className={`category-icon ${item.color}`}>
                     <i className={`bi ${item.icon}`}></i>
                   </div>
-                  <p>{item.name}</p>
+                  <p>
+                    <AnimatedText>{item.name}</AnimatedText>
+                  </p>
                 </Link>
               </div>
             )

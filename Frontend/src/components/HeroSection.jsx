@@ -2,6 +2,7 @@
 import studentHero from "../assets/Learn, Grow,Success.png";
 import { useNavigate } from "react-router-dom";
 import { useSiteContent } from "../content/siteContentState";
+import AnimatedText from "./AnimatedText";
 
 function HeroSection({ studentMode = false, teacherMode = false }) {
   const navigate = useNavigate();
@@ -35,41 +36,63 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
             {studentMode ? (
               <>
                 <h1 className="hero-title">
-                  {content.student_hero_title_one ?? "Learn New Skills"}
+                  <AnimatedText>
+                    {content.student_hero_title_one ?? "Learn New Skills"}
+                  </AnimatedText>
                   <br />
-                  by <span>{content.student_hero_title_two ?? "Sharing Yours"}</span>
+                  by{" "}
+                  <span>
+                    <AnimatedText>
+                      {content.student_hero_title_two ?? "Sharing Yours"}
+                    </AnimatedText>
+                  </span>
                 </h1>
 
                 <p className="hero-description">
-                  {content.student_hero_description ??
-                    "Connect with expert teachers and learn anything — anytime, for free!"}
+                  <AnimatedText>
+                    {content.student_hero_description ??
+                      "Connect with expert teachers and learn anything — anytime, for free!"}
+                  </AnimatedText>
                 </p>
               </>
             ) : teacherMode ? (
               <>
                 <h1 className="hero-title">
-                  {content.teacher_hero_title_one ?? "Teach Your Skills"}
+                  <AnimatedText>
+                    {content.teacher_hero_title_one ?? "Teach Your Skills"}
+                  </AnimatedText>
                   <br />
-                  &amp; <span>{content.teacher_hero_title_two ?? "Inspire Others"}</span>
+                  &amp;{" "}
+                  <span>
+                    <AnimatedText>
+                      {content.teacher_hero_title_two ?? "Inspire Others"}
+                    </AnimatedText>
+                  </span>
                 </h1>
 
                 <p className="hero-description">
-                  {content.teacher_hero_description ??
-                    "Share your expertise, help learners, and grow your professional presence."}
+                  <AnimatedText>
+                    {content.teacher_hero_description ??
+                      "Share your expertise, help learners, and grow your professional presence."}
+                  </AnimatedText>
                 </p>
               </>
             ) : (
               <>
                 <div className="hero-badge">
-                  {content.home_hero_badge ?? "Learn · Share · Grow"}
+                  <AnimatedText>
+                    {content.home_hero_badge ?? "Learn · Share · Grow"}
+                  </AnimatedText>
                 </div>
 
                 <h1 className="hero-title">
-                  {content.home_hero_title ?? (
-                    <>
-                      Skill<span>Swap</span>
-                    </>
-                  )}
+                  <AnimatedText>
+                    {content.home_hero_title ?? (
+                      <>
+                        Skill<span>Swap</span>
+                      </>
+                    )}
+                  </AnimatedText>
                 </h1>
 
                 <h2 className="hero-subtitle">
@@ -78,14 +101,16 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     .map((line, index) => (
                       <span key={`${line}-${index}`}>
                         {index > 0 && <br />}
-                        {line}
+                        <AnimatedText>{line}</AnimatedText>
                       </span>
                     ))}
                 </h2>
 
                 <p className="hero-description">
-                  {content.home_hero_description ??
-                    "A platform where you can teach what you know and learn what you want."}
+                  <AnimatedText>
+                    {content.home_hero_description ??
+                      "A platform where you can teach what you know and learn what you want."}
+                  </AnimatedText>
                 </p>
               </>
             )}
@@ -99,7 +124,9 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="get-started-btn"
                     onClick={() => navigate("/explore/all")}
                   >
-                    {content.student_hero_primary_button ?? "Explore Teachers"}
+                    <AnimatedText>
+                      {content.student_hero_primary_button ?? "Explore Teachers"}
+                    </AnimatedText>
                     <i className="bi bi-arrow-right"></i>
                   </button>
 
@@ -107,7 +134,9 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="explore-btn"
                     onClick={handleExplore}
                   >
-                    {content.student_hero_secondary_button ?? "Browse Skills"}
+                    <AnimatedText>
+                      {content.student_hero_secondary_button ?? "Browse Skills"}
+                    </AnimatedText>
                   </button>
                 </>
               ) : teacherMode ? (
@@ -116,7 +145,9 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="get-started-btn"
                     onClick={() => navigate("/my-skills")}
                   >
-                    {content.teacher_hero_primary_button ?? "Start Teaching"}
+                    <AnimatedText>
+                      {content.teacher_hero_primary_button ?? "Start Teaching"}
+                    </AnimatedText>
                     <i className="bi bi-arrow-right"></i>
                   </button>
 
@@ -124,7 +155,9 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="explore-btn"
                     onClick={() => navigate("/dashboard")}
                   >
-                    {content.teacher_hero_secondary_button ?? "View Dashboard"}
+                    <AnimatedText>
+                      {content.teacher_hero_secondary_button ?? "View Dashboard"}
+                    </AnimatedText>
                   </button>
                 </>
               ) : (
@@ -133,7 +166,9 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="get-started-btn"
                     onClick={() => navigate("/signup")}
                   >
-                    {content.home_hero_primary_button ?? "Get Started"}
+                    <AnimatedText>
+                      {content.home_hero_primary_button ?? "Get Started"}
+                    </AnimatedText>
                     <i className="bi bi-arrow-right"></i>
                   </button>
 
@@ -141,7 +176,9 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                     className="explore-btn"
                     onClick={handleExplore}
                   >
-                    {content.home_hero_secondary_button ?? "Explore Skills"}
+                    <AnimatedText>
+                      {content.home_hero_secondary_button ?? "Explore Skills"}
+                    </AnimatedText>
                   </button>
                 </>
               )}

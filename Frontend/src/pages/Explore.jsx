@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import Navbar_section from "../components/Navbar_section";
+import Footer from "../components/Footer";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 import { useSiteContent } from "../content/siteContentState";
 import {
   findSkillRequest,
-  hasAcceptedRequest,
+  getAcceptedConnections,
   matchesRequestAccount,
 } from "../utils/skillRequests";
 
@@ -61,7 +62,14 @@ const communityCategoryKeywords = {
 };
 
 function getUserSkills(user) {
-  return typeof user.skills === "string"
+  if (Array.isArray(user?.skills)) {
+    return user.skills
+      .filter((skill) => typeof skill === "string")
+      .map((skill) => skill.trim())
+      .filter(Boolean);
+  }
+
+  return typeof user?.skills === "string"
     ? user.skills.split(",").map((skill) => skill.trim()).filter(Boolean)
     : [];
 }
@@ -99,13 +107,107 @@ function Explore() {
   const { user: currentUser } = useAuth();
   const [search, setSearch] = useState("");
   const [favorites, setFavorites] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [showAllPeople, setShowAllPeople] = useState(false);
+  const [dismissedPeople, setDismissedPeople] = useState([]);
   const [communityUsers, setCommunityUsers] = useState([]);
   const [skillRequests, setSkillRequests] = useState([]);
   const [dataError, setDataError] = useState("");
   const [loadingData, setLoadingData] = useState(true);
 
-  const itemsPerPage = 6;
+  const acceptedConnections = useMemo(
+    () => getAcceptedConnections(skillRequests, currentUser),
+    [currentUser, skillRequests]
+  );
+
+  const suggestedPeople = useMemo(() => {
+    const keyword = search.trim().toLowerCase();
+    const currentSkills = getUserSkills(currentUser).map((skill) =>
+      skill.toLowerCase()
+    );
+
+    return communityUsers
+      .map((user, index) => {
+        const skills = getUserSkills(user);
+        const id = user.id ?? user.email ?? `${user.name || "member"}-${index}`;
+        const specialization =
+          typeof user.specialization === "string"
+            ? user.specialization.trim()
+            : "";
+        const categorySkills =
+          activeCategory === "All Categories"
+            ? skills.length > 0
+              ? skills
+              : specialization
+                ? [specialization]
+                : []
+            : skills.filter((skill) =>
+                skillMatchesCategory(skill, user, activeCategory)
+              );
+        const matchingSearchSkills = keyword
+          ? categorySkills.filter((skill) =>
+              skill.toLowerCase().includes(keyword)
+            )
+          : categorySkills;
+        const name =
+          typeof user.name === "string" && user.name.trim()
+            ? user.name
+            : "SkillSwap Member";
+        const matchesName = name.toLowerCase().includes(keyword);
+        const matchesBio =
+          typeof user.bio === "string" &&
+          user.bio.toLowerCase().includes(keyword);
+
+        if (
+          categorySkills.length === 0 ||
+          (keyword &&
+            !matchesName &&
+            !matchesBio &&
+            matchingSearchSkills.length === 0)
+        ) {
+          return null;
+        }
+
+        const primarySkill =
+          matchingSearchSkills[0] ||
+          categorySkills[0] ||
+          specialization;
+
+        return {
+          id,
+          user,
+          skills,
+          primarySkill,
+          sharedSkill: categorySkills.find((skill) =>
+            currentSkills.includes(skill.toLowerCase())
+          ),
+          request: currentUser && primarySkill
+            ? findSkillRequest(
+                skillRequests,
+                currentUser,
+                { id: user.id ?? null, role: user.role },
+                primarySkill
+              )
+            : null,
+        };
+      })
+      .filter(Boolean)
+      .filter(
+        (person) =>
+          person.primarySkill &&
+          !dismissedPeople.includes(person.id) &&
+          !acceptedConnections.some((connection) =>
+            matchesRequestAccount(connection, person.user)
+          )
+      );
+  }, [
+    acceptedConnections,
+    activeCategory,
+    communityUsers,
+    currentUser,
+    dismissedPeople,
+    search,
+    skillRequests,
+  ]);
 
   useEffect(() => {
     let ignore = false;
@@ -129,7 +231,7 @@ function Explore() {
         console.error("Unable to load Explore data:", error);
         if (!ignore) {
           setDataError(
-            error.response?.data?.message || "Unable to load skills."
+            error.response?.data?.message || "Unable to load people."
           );
         }
       } finally {
@@ -143,11 +245,6 @@ function Explore() {
     };
   }, [currentUser]);
 
-  // Reset pagination when category changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [category]);
-
   // Favorite toggle
   const toggleFavorite = (id) => {
     setFavorites((prev) =>
@@ -156,91 +253,6 @@ function Explore() {
         : [...prev, id]
     );
   };
-
-  // Skill filtering
-  const filteredSkills = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
-
-    return communityUsers.flatMap((user, index) => {
-      const userSkills = getUserSkills(user);
-      const matchingSkills =
-        activeCategory === "All Categories"
-          ? userSkills
-          : userSkills.filter((skill) =>
-              skillMatchesCategory(skill, user, activeCategory)
-            );
-
-      if (matchingSkills.length === 0) return [];
-
-      const hasAcceptedConnection = hasAcceptedRequest(
-        skillRequests,
-        currentUser,
-        {
-          id: user.id ?? null,
-          role: user.role,
-        }
-      );
-
-      if (hasAcceptedConnection) return [];
-
-      const teacher = user.name || "SkillSwap Member";
-      const matchingSearchSkills = keyword
-        ? matchingSkills.filter((skill) =>
-            skill.toLowerCase().includes(keyword)
-          )
-        : matchingSkills;
-      const matchesTeacher =
-        keyword && teacher.toLowerCase().includes(keyword);
-      const matchesBio =
-        keyword &&
-        typeof user.bio === "string" &&
-        user.bio.toLowerCase().includes(keyword);
-
-      if (
-        keyword &&
-        !matchesTeacher &&
-        !matchesBio &&
-        matchingSearchSkills.length === 0
-      ) {
-        return [];
-      }
-
-      return [
-        {
-          id: user.id ?? user.email ?? `${teacher}-${index}`,
-          name: matchingSearchSkills[0] || matchingSkills[0],
-          teacher,
-          teacherId: user.id ?? null,
-          teacherRole: user.role,
-          image:
-            typeof user.profileImage === "string"
-              ? user.profileImage
-              : "",
-          profile:
-            typeof user.profileImage === "string"
-              ? user.profileImage
-              : "",
-          description:
-            typeof user.bio === "string" && user.bio.trim()
-              ? user.bio
-              : "No bio added yet.",
-          category:
-            typeof user.category === "string" ? user.category : "",
-          tags: userSkills,
-        },
-      ];
-    });
-  }, [activeCategory, communityUsers, currentUser, search, skillRequests]);
-
-  // Pagination
-  const totalPages = Math.ceil(
-    filteredSkills.length / itemsPerPage
-  );
-
-  const currentSkills = filteredSkills.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
 
   const sendRequest = (skill) => {
     if (!currentUser) {
@@ -270,16 +282,6 @@ function Explore() {
           "Your request could not be sent. Please try again."
       );
     });
-  };
-
-  const openProfile = (skill) => {
-    if (!skill.teacherId || !skill.teacherRole) return;
-
-    navigate(
-      `/profile/${encodeURIComponent(skill.teacherRole)}/${encodeURIComponent(
-        skill.teacherId
-      )}`
-    );
   };
 
   return (
@@ -344,12 +346,19 @@ function Explore() {
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
-                  setCurrentPage(1);
+                  setShowAllPeople(false);
                 }}
               />
 
               {search && (
-                <button onClick={() => setSearch("")}>
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch("");
+                    setShowAllPeople(false);
+                  }}
+                >
                   <i className="bi bi-x-circle"></i>
                 </button>
               )}
@@ -363,217 +372,167 @@ function Explore() {
               </p>
             </div>
 
-            {/* Skill Cards */}
-            <div className="skills-grid">
-
-              {loadingData ? (
-                <p className="no-skills">Loading skills...</p>
-              ) : dataError ? (
-                <p className="alert alert-danger" role="alert">{dataError}</p>
-              ) : currentSkills.length > 0 ? (
-                currentSkills.map((skill) => {
-                  const request = findSkillRequest(
-                    skillRequests,
-                    currentUser,
-                    {
-                      id: skill.teacherId,
-                      role: skill.teacherRole,
-                    },
-                    skill.name
-                  );
-                  const requestStatus = request?.status;
-                  const isRequestInProgress =
-                    requestStatus === "Pending" ||
-                    requestStatus === "Accepted";
-
-                  return (
-                  <div
-                    className="skill-card"
-                    key={skill.id}
-                    role="link"
-                    tabIndex={0}
-                    aria-label={`View ${skill.teacher}'s profile`}
-                    onClick={() => openProfile(skill)}
-                    onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget) return;
-
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        openProfile(skill);
-                      }
-                    }}
-                  >
-
-                    <div
-                      className="skill-image"
-                      style={
-                        skill.image
-                          ? undefined
-                          : {
-                              display: "grid",
-                              placeItems: "center",
-                              backgroundColor: "#f0f3f8",
-                            }
-                      }
-                    >
-                      {skill.image ? (
-                        <img src={skill.image} alt={skill.name} />
-                      ) : (
-                        <i
-                          className="bi bi-person-circle"
-                          aria-hidden="true"
-                          style={{ color: "#75839a", fontSize: "48px" }}
-                        ></i>
-                      )}
-
-                      <button
-                        className={`favorite-btn ${
-                          favorites.includes(skill.id)
-                            ? "favorited"
-                            : ""
-                        }`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          toggleFavorite(skill.id);
-                        }}
-                        aria-label="Toggle favorite"
-                        aria-pressed={favorites.includes(skill.id)}
-                      >
-                        <i
-                          className={
-                            favorites.includes(skill.id)
-                              ? "bi bi-heart-fill"
-                              : "bi bi-heart"
-                          }
-                        ></i>
-                      </button>
-                    </div>
-
-                    <div className="skill-card-body">
-
-                      <div className="teacher-row">
-                        <div className="teacher-info">
-                          {skill.profile && (
-                            <img src={skill.profile} alt="" />
-                          )}
-
-                          <strong>{skill.teacher}</strong>
-                        </div>
-
-                        <span className="community-member-status">
-                          Member
-                        </span>
-                      </div>
-
-                      <h5>{skill.name}</h5>
-
-                      <p className="skill-description">
-                        {skill.description}
-                      </p>
-
-                      <div className="skill-tags">
-                        {skill.tags.map((tag) => (
-                          <span key={tag}>{tag}</span>
-                        ))}
-                      </div>
-
-                      <div className="skill-card-footer">
-                        <button
-                          disabled={isRequestInProgress}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            sendRequest(skill);
-                          }}
-                        >
-                          <i
-                            className={`bi ${
-                              requestStatus === "Pending"
-                                ? "bi-hourglass-split"
-                                : requestStatus === "Accepted"
-                                  ? "bi-check-circle"
-                                  : "bi-arrow-left-right"
-                            }`}
-                          ></i>
-                          {requestStatus === "Pending"
-                            ? "Pending"
-                            : requestStatus === "Accepted"
-                              ? "Accepted"
-                              : requestStatus === "Rejected"
-                                ? "Send Again"
-                                : "Send Request"}
-                        </button>
-                      </div>
-
-                    </div>
-                  </div>
-                  );
-                })
-              ) : (
-                <div className="no-skills">
-                  <i className="bi bi-search"></i>
-
-                  <h4>No Skills Found</h4>
-
-                  <p>
-                    Try changing your search or filters.
-                  </p>
-
+            {loadingData ? (
+              <p className="no-skills" role="status">Loading people...</p>
+            ) : dataError ? (
+              <p className="alert alert-danger" role="alert">{dataError}</p>
+            ) : suggestedPeople.length === 0 ? (
+              <div className="no-skills">
+                <i className="bi bi-search"></i>
+                <h4>No people found</h4>
+                <p>Try changing your search or category.</p>
+                {(search || category !== "all") && (
                   <button
+                    type="button"
                     onClick={() => {
                       setSearch("");
+                      setShowAllPeople(false);
+                      if (category !== "all") navigate("/explore");
                     }}
                   >
-                    Clear Search
+                    Clear Search and Category
                   </button>
-                </div>
-              )}
-
-            </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="explore-pagination">
-
-                <button
-                  disabled={currentPage === 1}
-                  onClick={() =>
-                    setCurrentPage((prev) => prev - 1)
-                  }
-                >
-                  <i className="bi bi-chevron-left"></i>
-                </button>
-
-                {Array.from(
-                  { length: totalPages },
-                  (_, index) => index + 1
-                ).map((page) => (
-                  <button
-                    key={page}
-                    className={
-                      currentPage === page ? "active" : ""
-                    }
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </button>
-                ))}
-
-                <button
-                  disabled={currentPage === totalPages}
-                  onClick={() =>
-                    setCurrentPage((prev) => prev + 1)
-                  }
-                >
-                  <i className="bi bi-chevron-right"></i>
-                </button>
-
+                )}
               </div>
+            ) : (
+              <section className="people-suggestions" aria-labelledby="people-suggestions-title">
+                <div className="people-suggestions-heading">
+                  <h2 id="people-suggestions-title">People you may know</h2>
+                  {suggestedPeople.length > 4 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllPeople((showAll) => !showAll)}
+                      aria-expanded={showAllPeople}
+                      aria-controls="people-suggestions-grid"
+                    >
+                      {showAllPeople ? "Show less" : "Show all"}
+                    </button>
+                  )}
+                </div>
+
+                <div className="people-suggestions-grid" id="people-suggestions-grid">
+                  {(showAllPeople
+                    ? suggestedPeople
+                    : suggestedPeople.slice(0, 4)
+                  ).map((person, index) => {
+                    const requestStatus = person.request?.status;
+                    const requestPending = requestStatus === "Pending";
+                    const isFavorite = favorites.includes(person.id);
+                    const displaySkills =
+                      person.user.specialization ||
+                      person.skills.slice(0, 2).join(" | ") ||
+                      "SkillSwap member";
+                    const connectionContext = person.sharedSkill
+                      ? `Shared skill: ${person.sharedSkill}`
+                      : person.user.location ||
+                        `${person.user.role || "Community"} · ${person.skills.length} ${
+                          person.skills.length === 1 ? "skill" : "skills"
+                        } listed`;
+
+                    return (
+                      <article className="people-suggestion-card" key={person.id}>
+                        <div
+                          className={`people-card-cover people-card-cover-${index % 4}`}
+                          aria-hidden="true"
+                        >
+                          <i className="bi bi-stars"></i>
+                        </div>
+
+                        <button
+                          className={`people-card-favorite ${
+                            isFavorite ? "favorited" : ""
+                          }`}
+                          type="button"
+                          aria-label={
+                            isFavorite
+                              ? `Remove ${person.user.name || "member"} from favorites`
+                              : `Add ${person.user.name || "member"} to favorites`
+                          }
+                          aria-pressed={isFavorite}
+                          onClick={() => toggleFavorite(person.id)}
+                        >
+                          <i
+                            className={
+                              isFavorite ? "bi bi-heart-fill" : "bi bi-heart"
+                            }
+                            aria-hidden="true"
+                          ></i>
+                        </button>
+
+                        <button
+                          className="people-card-dismiss"
+                          type="button"
+                          aria-label={`Hide ${person.user.name || "member"}`}
+                          onClick={() =>
+                            setDismissedPeople((dismissed) => [
+                              ...dismissed,
+                              person.id,
+                            ])
+                          }
+                        >
+                          <i className="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+
+                        {person.user.profileImage ? (
+                          <img
+                            className="people-card-avatar"
+                            src={person.user.profileImage}
+                            alt=""
+                          />
+                        ) : (
+                          <div className="people-card-avatar people-card-avatar-fallback">
+                            <i className="bi bi-person-fill" aria-hidden="true"></i>
+                          </div>
+                        )}
+
+                        <div className="people-card-content">
+                          <button
+                            className="people-card-name"
+                            type="button"
+                            disabled={!person.user.id || !person.user.role}
+                            onClick={() =>
+                              navigate(
+                                `/profile/${encodeURIComponent(
+                                  person.user.role
+                                )}/${encodeURIComponent(person.user.id)}`
+                              )
+                            }
+                          >
+                            {person.user.name || "SkillSwap Member"}
+                          </button>
+                          <p className="people-card-skills">{displaySkills}</p>
+                          <p className="people-card-context">
+                            <i className="bi bi-people" aria-hidden="true"></i>
+                            <span>{connectionContext}</span>
+                          </p>
+                          <button
+                            className="people-card-connect"
+                            type="button"
+                            disabled={requestPending}
+                            onClick={() =>
+                              sendRequest({
+                                teacherId: person.user.id,
+                                teacherRole: person.user.role,
+                                name: person.primarySkill,
+                              })
+                            }
+                          >
+                            <i className="bi bi-person-plus" aria-hidden="true"></i>
+                            {requestPending ? "Request sent" : "Connect"}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
             )}
 
           </main>
         </div>
 
       </div>
+      <Footer />
     </>
   );
 }

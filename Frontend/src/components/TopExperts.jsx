@@ -6,6 +6,7 @@ import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 import { matchesRequestAccount } from "../utils/skillRequests";
 import { useSiteContent } from "../content/siteContentState";
+import AnimatedText from "./AnimatedText";
 
 function TopExperts({ studentMode = false, teacherMode = false }) {
   const [showAll, setShowAll] = useState(false);
@@ -50,11 +51,20 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
     return (
       <section className="experts-section student-teachers" id="experts">
         <Container>
-          {error && <p className="alert alert-danger" role="alert">{error}</p>}
+          {error && (
+            <p className="alert alert-danger" role="alert">
+              <AnimatedText>{error}</AnimatedText>
+            </p>
+          )}
           <div className="student-section-heading">
-            <h2>{content.student_teachers_heading ?? "Top Teachers"}</h2>
+            <h2>
+              <AnimatedText>
+                {content.student_teachers_heading ?? "Top Teachers"}
+              </AnimatedText>
+            </h2>
             <Link to="/explore/all">
-              View All <i className="bi bi-arrow-right"></i>
+              <AnimatedText>View All</AnimatedText>
+              <i className="bi bi-arrow-right"></i>
             </Link>
           </div>
 
@@ -72,6 +82,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                   <article
                     className="expert-card"
                     key={teacher.id || teacher.email || index}
+                    style={{ animationDelay: `${index * 100}ms` }}
                   >
                     {teacher.profileImage ? (
                       <img
@@ -84,14 +95,20 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                         <i className="bi bi-person-fill"></i>
                       </div>
                     )}
-                    <h3>{teacher.name || "SkillSwap Teacher"}</h3>
-                    <p>{expertise}</p>
+                    <h3>
+                      <AnimatedText>
+                        {teacher.name || "SkillSwap Teacher"}
+                      </AnimatedText>
+                    </h3>
+                    <p>
+                      <AnimatedText>{expertise}</AnimatedText>
+                    </p>
                     <div className="expert-rating">
                       <i className="bi bi-mortarboard-fill"></i>
-                      <span>Teacher</span>
+                      <span><AnimatedText>Teacher</AnimatedText></span>
                     </div>
                     <Link className="expert-connect" to="/explore/all">
-                      Explore Skills
+                      <AnimatedText>Explore Skills</AnimatedText>
                     </Link>
                   </article>
                 );
@@ -99,7 +116,9 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
             </div>
           ) : (
             <p className="student-no-teachers">
-              No teachers have joined yet. Check back soon.
+              <AnimatedText>
+                No teachers have joined yet. Check back soon.
+              </AnimatedText>
             </p>
           )}
         </Container>
@@ -117,13 +136,20 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
     return (
       <section className="experts-section student-teachers teacher-students">
         <Container>
-          {error && <p className="alert alert-danger" role="alert">{error}</p>}
+          {error && (
+            <p className="alert alert-danger" role="alert">
+              <AnimatedText>{error}</AnimatedText>
+            </p>
+          )}
           <div className="student-section-heading">
             <h2>
-              {content.teacher_students_heading ?? "Students Looking to Learn"}
+              <AnimatedText>
+                {content.teacher_students_heading ?? "Students Looking to Learn"}
+              </AnimatedText>
             </h2>
             <Link to="/explore/all">
-              View All <i className="bi bi-arrow-right"></i>
+              <AnimatedText>View All</AnimatedText>
+              <i className="bi bi-arrow-right"></i>
             </Link>
           </div>
 
@@ -146,6 +172,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                   <article
                     className="expert-card"
                     key={student.id || student.email || index}
+                    style={{ animationDelay: `${index * 100}ms` }}
                   >
                     {student.profileImage ? (
                       <img
@@ -158,14 +185,20 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                         <i className="bi bi-person-fill"></i>
                       </div>
                     )}
-                    <h3>{student.name || "SkillSwap Student"}</h3>
-                    <p>Wants to learn: {learningSkills}</p>
+                    <h3>
+                      <AnimatedText>
+                        {student.name || "SkillSwap Student"}
+                      </AnimatedText>
+                    </h3>
+                    <p>
+                      <AnimatedText>Wants to learn: {learningSkills}</AnimatedText>
+                    </p>
                     <div className="expert-rating">
                       <i className="bi bi-mortarboard-fill"></i>
-                      <span>Student</span>
+                      <span><AnimatedText>Student</AnimatedText></span>
                     </div>
                     <Link className="expert-connect" to="/explore/all">
-                      Explore Students
+                      <AnimatedText>Explore Students</AnimatedText>
                     </Link>
                   </article>
                 );
@@ -173,7 +206,9 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
             </div>
           ) : (
             <p className="student-no-teachers">
-              No students have joined yet. Check back soon.
+              <AnimatedText>
+                No students have joined yet. Check back soon.
+              </AnimatedText>
             </p>
           )}
         </Container>
@@ -218,22 +253,32 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
   return (
     <section className="experts-section" id="experts">
       <Container>
-        {error && <p className="alert alert-danger" role="alert">{error}</p>}
+        {error && (
+          <p className="alert alert-danger" role="alert">
+            <AnimatedText>{error}</AnimatedText>
+          </p>
+        )}
         <div className="experts-layout">
           {/* Left Content */}
           <div className="experts-intro">
             <span className="experts-label">
               <i className="bi bi-stars"></i>{" "}
-              {content.home_experts_eyebrow ?? "SKILLSWAP PEOPLE"}
+              <AnimatedText>
+                {content.home_experts_eyebrow ?? "SKILLSWAP PEOPLE"}
+              </AnimatedText>
             </span>
 
             <h2>
-              {content.home_experts_heading ?? "Learn From Talented People."}
+              <AnimatedText>
+                {content.home_experts_heading ?? "Learn From Talented People."}
+              </AnimatedText>
             </h2>
 
             <p>
-              {content.home_experts_description ??
-                "Meet passionate people who are ready to share their knowledge and help you grow."}
+              <AnimatedText>
+                {content.home_experts_description ??
+                  "Meet passionate people who are ready to share their knowledge and help you grow."}
+              </AnimatedText>
             </p>
 
             {otherUsers.length > 4 && (
@@ -243,7 +288,9 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                 aria-expanded={showAll}
                 aria-controls="experts-list"
               >
-                {showAll ? "Show Less" : "View All"}
+                <AnimatedText>
+                  {showAll ? "Show Less" : "View All"}
+                </AnimatedText>
                 <i className="bi bi-arrow-right" aria-hidden="true"></i>
               </Button>
             )}
@@ -265,6 +312,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                   <div
                     className="expert-row"
                     key={user.id || user.email || index}
+                    style={{ animationDelay: `${index * 100}ms` }}
                   >
                     {user.profileImage ? (
                       <img
@@ -287,12 +335,20 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                     )}
 
                     <div className="expert-details">
-                      <h4>{user.name || "SkillSwap Member"}</h4>
-                      <p>{user.role || "Member"}</p>
+                      <h4>
+                        <AnimatedText>
+                          {user.name || "SkillSwap Member"}
+                        </AnimatedText>
+                      </h4>
                       <p>
-                        {userSkills.length
-                          ? userSkills.join(", ")
-                          : "No skills added yet."}
+                        <AnimatedText>{user.role || "Member"}</AnimatedText>
+                      </p>
+                      <p>
+                        <AnimatedText>
+                          {userSkills.length
+                            ? userSkills.join(", ")
+                            : "No skills added yet."}
+                        </AnimatedText>
                       </p>
                     </div>
 
@@ -303,6 +359,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
                         aria-label={`Connect with ${user.name || "SkillSwap Member"}`}
                         onClick={() => handleConnect(user)}
                       >
+                        <AnimatedText>Connect</AnimatedText>
                         <i className="bi bi-arrow-up-right"></i>
                       </button>
                     )}
@@ -312,7 +369,7 @@ function TopExperts({ studentMode = false, teacherMode = false }) {
             ) : (
               <div className="expert-row">
                 <div className="expert-details">
-                  <p>No saved users found.</p>
+                  <p><AnimatedText>No saved users found.</AnimatedText></p>
                 </div>
               </div>
             )}
