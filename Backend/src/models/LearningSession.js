@@ -36,8 +36,8 @@ const learningSessionSchema = new mongoose.Schema(
 
     duration: {
       type: Number,
-      enum: [30, 60, 90, 120],
-      default: 30,
+      enum: [60],
+      default: 60,
     },
 
     message: {

@@ -14,10 +14,10 @@ import notificationRoutes from "./routes/notificationRoutes.js";
 import env from "./config/env.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import siteContentRoutes from "./routes/siteContentRoutes.js";
-
-import { initializeSocket } from "../src/sockets/sockets.js";
 import sessionRoutes from "./routes/sessionRoutes.js";
-
+import sessionChatRoutes from "./routes/sessionChatRoutes.js";
+import streamRoutes from "./routes/streamRoutes.js";
+import { initializeSocket } from "./sockets/sockets.js";
 const app = express();
 
 const allowedOrigins = [
@@ -62,6 +62,9 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/content", siteContentRoutes);
 app.use("/api/sessions", sessionRoutes);
+app.use("/api/session-chat", sessionChatRoutes);
+app.use("/api/stream", streamRoutes);
+
 const server = http.createServer(app);
 
 // Initialize Socket.IO

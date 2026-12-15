@@ -8847,6 +8847,11 @@ a {
   max-width: 650px;
 }
 
+.availability-slot > span {
+  flex: 1;
+  align-self: center;
+}
+
 .availability-slot > div {
   flex: 1;
 }
@@ -9009,6 +9014,43 @@ a {
 
 .time-slot i {
   margin-right: 7px;
+}
+
+.booking-upcoming-availability {
+  margin-top: 16px;
+}
+
+.booking-upcoming-availability > p {
+  margin-bottom: 9px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.booking-date-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.booking-date-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e1e5ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #34415a;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.booking-date-option.active {
+  border-color: #ff6900;
+  background: #fff1e7;
+  color: #ed6300;
 }
 
 .booking-summary {
@@ -9269,4 +9311,352 @@ a {
   .session-card {
     padding: 15px;
   }
+}
+
+.video-room {
+  width: 100%;
+  background: #101d3b;
+  color: white;
+  padding: 20px;
+  border-radius: 14px;
+}
+
+.video-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.video-header h3 {
+  margin: 0;
+}
+
+.video-header p {
+  color: #cbd5e1;
+}
+
+.live-status {
+  color: #4ade80;
+}
+
+.waiting-status {
+  color: #facc15;
+}
+
+.video-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+}
+
+.video-main {
+  position: relative;
+  min-width: 0;
+}
+
+.remote-video {
+  height: 480px;
+  background: #000;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.remote-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.remote-video span,
+.local-video span {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: #101d3b;
+  padding: 5px 10px;
+  border-radius: 5px;
+}
+
+.local-video {
+  position: absolute;
+  width: 180px;
+  height: 120px;
+  right: 15px;
+  top: 15px;
+  background: #333;
+  border: 2px solid white;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.local-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  padding: 18px 0;
+}
+
+.video-controls button,
+.video-chat button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 15px;
+  cursor: pointer;
+  background: #ff6900;
+  color: white;
+}
+
+.video-controls button:disabled,
+.video-chat button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.video-controls .end-call {
+  background: #dc2626;
+}
+
+.video-chat {
+  background: #1c2b4b;
+  border-radius: 12px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  min-height: 480px;
+  min-width: 0;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 400px;
+}
+
+.chat-message {
+  background: #334155;
+  padding: 8px;
+  border-radius: 8px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.chat-message.own {
+  background: #7c3e1c;
+}
+
+.chat-message p {
+  margin: 4px 0 0;
+}
+
+.video-chat form {
+  display: flex;
+  gap: 5px;
+}
+
+.video-chat input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 6px;
+  border: 0;
+}
+
+.video-error {
+  background: #7f1d1d;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+  .video-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .remote-video {
+    height: 350px;
+  }
+
+  .video-chat {
+    min-height: 300px;
+  }
+
+  .local-video {
+    width: 120px;
+    height: 90px;
+  }
+}
+.video-modal {
+  position: fixed;
+  top: 76px;
+  right: 0;
+  bottom: 0;
+  left: 235px;
+  z-index: 9999;
+  background: #101d3b;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.direct-call-overlay {
+  position: fixed;
+  top: 76px;
+  right: 0;
+  bottom: 0;
+  left: 235px;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 15, 35, 0.92);
+  padding: 20px;
+}
+
+.direct-call-card {
+  width: min(760px, 100%);
+  min-height: 480px;
+  border-radius: 18px;
+  background: #101d3b;
+  color: #fff;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.direct-call-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.direct-call-header span {
+  color: #cbd5e1;
+}
+
+.direct-call-error {
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: #7f1d1d;
+}
+
+.direct-call-videos {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #030712;
+}
+
+.direct-call-remote,
+.direct-call-local {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.direct-call-local {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 180px;
+  height: 120px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: #1f2937;
+}
+
+.direct-call-audio {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  font-size: 18px;
+}
+
+.direct-call-audio i {
+  font-size: 140px;
+  color: #94a3b8;
+}
+
+.direct-call-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding-top: 16px;
+}
+
+.direct-call-actions button,
+.direct-call-close {
+  border: 0;
+  border-radius: 999px;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 18px;
+  background: #334155;
+  color: #fff;
+  cursor: pointer;
+}
+
+.direct-call-actions .call-accept {
+  background: #16a34a;
+}
+
+.direct-call-actions .call-reject {
+  background: #dc2626;
+}
+
+.direct-call-close {
+  align-self: center;
+  margin-top: 16px;
+  border-radius: 8px;
+}
+
+@media (min-width: 769px) and (max-width: 1000px) {
+  .direct-call-overlay,
+  .video-modal {
+    left: 200px;
+  }
+}
+
+@media (max-width: 768px) {
+  .direct-call-overlay,
+  .video-modal {
+    top: 76px;
+    left: 0;
+  }
+
+  .direct-call-card {
+    min-height: min(600px, calc(100vh - 40px));
+  }
+
+  .direct-call-videos {
+    min-height: 300px;
+  }
+
+  .direct-call-local {
+    width: 110px;
+    height: 82px;
+  }
+}.skillswap-call {
+  min-height: 550px;
+  width: 100%;
+  background: #101d3b;
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 16px;
 }

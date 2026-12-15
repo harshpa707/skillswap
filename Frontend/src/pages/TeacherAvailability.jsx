@@ -1,173 +1,179 @@
-
 import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../auth/useAuth";
 import {
+  getMyAvailability,
   saveAvailability,
-  getAvailability,
 } from "../services/sessionService";
 
+const getTodayInIndia = () => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(
+    parts.map(({ type, value }) => [type, value])
+  );
 
-const days = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+  return `${values.year}-${values.month}-${values.day}`;
+};
 
-const createSchedule = () =>
-  days.map((_, index) => ({
-    dayOfWeek: index,
-    enabled: false,
-    slots: [],
-  }));
+const formatAvailabilityDate = (date) =>
+  new Date(`${date}T12:00:00+05:30`).toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+
+const toMinutes = (time) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+};
 
 const TeacherAvailability = () => {
-  const [schedule, setSchedule] = useState(createSchedule);
+  const { user } = useAuth();
+  const isTeacher = user?.role?.toLowerCase() === "teacher";
+  const today = getTodayInIndia();
+
+  const [dates, setDates] = useState([]);
+  const [selectedDate, setSelectedDate] = useState("");
+  const [startTime, setStartTime] = useState("10:00");
+  const [endTime, setEndTime] = useState("11:00");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchAvailability = async () => {
+    if (!isTeacher) return;
+
+    const loadAvailability = async () => {
       try {
-        const response = await getAvailability(
-          "me"
-        );
-
-        if (response.data.availability?.weeklySchedule) {
-          const saved = response.data.availability.weeklySchedule;
-
-          setSchedule(
-            createSchedule().map((day) => {
-              const existing = saved.find(
-                (item) => item.dayOfWeek === day.dayOfWeek
-              );
-
-              return existing
-                ? {
-                    ...day,
-                    ...existing,
-                    slots: existing.slots || [],
-                  }
-                : day;
-            })
-          );
-        }
-      } catch (err) {
-        // A missing schedule is treated as an empty schedule.
+        const { data } = await getMyAvailability();
+        setDates(data.availability?.dates || []);
+      } catch (loadError) {
         setError(
-          err.response?.status === 404
-            ? ""
-            : "Unable to load availability."
+          loadError.response?.data?.message ||
+            "Unable to load availability."
         );
       } finally {
         setLoading(false);
       }
     };
 
-    fetchAvailability();
-  }, []);
+    loadAvailability();
+  }, [isTeacher]);
 
-  const updateDay = (dayIndex, changes) => {
-    setSchedule((previous) =>
-      previous.map((day) =>
-        day.dayOfWeek === dayIndex
-          ? { ...day, ...changes }
-          : day
-      )
-    );
-  };
-
-  const addSlot = (dayIndex) => {
-    const day = schedule[dayIndex];
-
-    updateDay(dayIndex, {
-      enabled: true,
-      slots: [
-        ...day.slots,
-        {
-          startTime: "10:00",
-          endTime: "11:00",
-        },
-      ],
-    });
-  };
-
-  const updateSlot = (dayIndex, slotIndex, field, value) => {
-    const updatedSlots = schedule[dayIndex].slots.map(
-      (slot, index) =>
-        index === slotIndex
-          ? { ...slot, [field]: value }
-          : slot
-    );
-
-    updateDay(dayIndex, { slots: updatedSlots });
-  };
-
-  const removeSlot = (dayIndex, slotIndex) => {
-    const updatedSlots = schedule[dayIndex].slots.filter(
-      (_, index) => index !== slotIndex
-    );
-
-    updateDay(dayIndex, { slots: updatedSlots });
-  };
-
-  const handleSave = async () => {
+  const addDateSlot = () => {
     setMessage("");
     setError("");
 
-    for (const day of schedule) {
-      if (!day.enabled && day.slots.length === 0) continue;
-
-      const sorted = [...day.slots].sort(
-        (a, b) => a.startTime.localeCompare(b.startTime)
-      );
-
-      for (let i = 0; i < sorted.length; i++) {
-        const slot = sorted[i];
-
-        if (
-          !slot.startTime ||
-          !slot.endTime ||
-          slot.startTime >= slot.endTime
-        ) {
-          setError(`Invalid time slot on ${days[day.dayOfWeek]}.`);
-          return;
-        }
-
-        if (
-          i > 0 &&
-          sorted[i - 1].endTime > slot.startTime
-        ) {
-          setError(`Overlapping slots on ${days[day.dayOfWeek]}.`);
-          return;
-        }
-      }
+    if (!selectedDate) {
+      setError("Please select a date.");
+      return;
     }
 
+    if (selectedDate < today) {
+      setError("Past dates are not allowed.");
+      return;
+    }
+
+    if (
+      !startTime ||
+      !endTime ||
+      endTime <= startTime ||
+      toMinutes(endTime) - toMinutes(startTime) < 60
+    ) {
+      setError("Each available time must allow a full 60-minute session.");
+      return;
+    }
+
+    const existing = dates.find((item) => item.date === selectedDate);
+    const newSlot = { startTime, endTime };
+
+    if (existing) {
+      if (existing.slots.length >= 12) {
+        setError("You can add up to 12 slots per date.");
+        return;
+      }
+
+      const overlaps = existing.slots.some(
+        (slot) =>
+          startTime < slot.endTime && endTime > slot.startTime
+      );
+
+      if (overlaps) {
+        setError("This time overlaps an existing slot.");
+        return;
+      }
+
+      setDates((previous) =>
+        previous
+          .map((item) =>
+            item.date === selectedDate
+              ? {
+                  ...item,
+                  slots: [...item.slots, newSlot].sort((a, b) =>
+                    a.startTime.localeCompare(b.startTime)
+                  ),
+                }
+              : item
+          )
+          .sort((a, b) => a.date.localeCompare(b.date))
+      );
+    } else {
+      setDates((previous) =>
+        [...previous, { date: selectedDate, slots: [newSlot] }].sort(
+          (a, b) => a.date.localeCompare(b.date)
+        )
+      );
+    }
+
+    setMessage("Time slot added. Save your schedule.");
+  };
+
+  const removeSlot = (date, slotIndex) => {
+    setDates((previous) =>
+      previous
+        .map((item) =>
+          item.date === date
+            ? {
+                ...item,
+                slots: item.slots.filter((_, index) => index !== slotIndex),
+              }
+            : item
+        )
+        .filter((item) => item.slots.length > 0)
+    );
+    setMessage("Slot removed. Save your schedule to apply the change.");
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    setMessage("");
+    setError("");
+
     try {
-      setSaving(true);
-
-      const weeklySchedule = schedule.map((day) => ({
-        ...day,
-        slots: day.enabled ? day.slots : [],
-      }));
-
-      await saveAvailability({ weeklySchedule });
-
-      setMessage("Availability saved successfully!");
-    } catch (err) {
+      const { data } = await saveAvailability({ dates });
+      setDates(data.availability?.dates || []);
+      setMessage("Availability saved successfully.");
+    } catch (saveError) {
       setError(
-        err.response?.data?.message ||
+        saveError.response?.data?.message ||
           "Unable to save availability."
       );
     } finally {
       setSaving(false);
     }
   };
+
+  if (!isTeacher) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   if (loading) {
     return <div className="session-loading">Loading availability...</div>;
@@ -180,8 +186,8 @@ const TeacherAvailability = () => {
           <span className="session-eyebrow">TEACHER DASHBOARD</span>
           <h2>My Availability</h2>
           <p>
-            Set your weekly schedule so students can book
-            learning sessions with you.
+            Add the exact dates and times when students can book a
+            60-minute session with you.
           </p>
         </div>
 
@@ -191,105 +197,93 @@ const TeacherAvailability = () => {
         </div>
       </div>
 
-      {message && (
-        <div className="alert alert-success">{message}</div>
-      )}
+      {message && <div className="alert alert-success">{message}</div>}
+      {error && <div className="alert alert-danger">{error}</div>}
 
-      {error && (
-        <div className="alert alert-danger">{error}</div>
-      )}
+      <div className="booking-main mb-4">
+        <h5 className="mb-3">Add Available Time</h5>
 
-      <div className="availability-list">
-        {schedule.map((day) => (
-          <div className="availability-card" key={day.dayOfWeek}>
-            <div className="availability-day">
-              <div>
-                <h5>{days[day.dayOfWeek]}</h5>
-                <small>
-                  {day.enabled
-                    ? `${day.slots.length} time slot(s)`
-                    : "Unavailable"}
-                </small>
-              </div>
-
-              <div className="form-check form-switch">
-                <input
-                  className="form-check-input"
-                  type="checkbox"
-                  checked={day.enabled}
-                  onChange={(e) =>
-                    updateDay(day.dayOfWeek, {
-                      enabled: e.target.checked,
-                    })
-                  }
-                />
-              </div>
-            </div>
-
-            {day.enabled && (
-              <div className="availability-slots">
-                {day.slots.map((slot, index) => (
-                  <div className="availability-slot" key={index}>
-                    <div>
-                      <label>Start Time</label>
-                      <input
-                        type="time"
-                        className="form-control"
-                        value={slot.startTime}
-                        onChange={(e) =>
-                          updateSlot(
-                            day.dayOfWeek,
-                            index,
-                            "startTime",
-                            e.target.value
-                          )
-                        }
-                      />
-                    </div>
-
-                    <div>
-                      <label>End Time</label>
-                      <input
-                        type="time"
-                        className="form-control"
-                        value={slot.endTime}
-                        onChange={(e) =>
-                          updateSlot(
-                            day.dayOfWeek,
-                            index,
-                            "endTime",
-                            e.target.value
-                          )
-                        }
-                      />
-                    </div>
-
-                    <button
-                      type="button"
-                      className="remove-slot-btn"
-                      onClick={() =>
-                        removeSlot(day.dayOfWeek, index)
-                      }
-                      title="Remove slot"
-                    >
-                      <i className="bi bi-trash"></i>
-                    </button>
-                  </div>
-                ))}
-
-                <button
-                  type="button"
-                  className="add-slot-btn"
-                  onClick={() => addSlot(day.dayOfWeek)}
-                >
-                  <i className="bi bi-plus-circle"></i>
-                  Add Time Slot
-                </button>
-              </div>
-            )}
+        <div className="row g-3 align-items-end">
+          <div className="col-md-3">
+            <label className="form-label">Session Date</label>
+            <input
+              type="date"
+              className="form-control"
+              min={today}
+              value={selectedDate}
+              onChange={(event) => setSelectedDate(event.target.value)}
+            />
           </div>
-        ))}
+
+          <div className="col-md-3">
+            <label className="form-label">Available From</label>
+            <input
+              type="time"
+              className="form-control"
+              value={startTime}
+              onChange={(event) => setStartTime(event.target.value)}
+            />
+          </div>
+
+          <div className="col-md-3">
+            <label className="form-label">Available Until</label>
+            <input
+              type="time"
+              className="form-control"
+              value={endTime}
+              onChange={(event) => setEndTime(event.target.value)}
+            />
+          </div>
+
+          <div className="col-md-3">
+            <button
+              type="button"
+              className="session-outline-btn w-100"
+              onClick={addDateSlot}
+            >
+              <i className="bi bi-plus-circle"></i>
+              Add Time
+            </button>
+          </div>
+        </div>
       </div>
+
+      <h4 className="mb-3">Your Schedule</h4>
+
+      {dates.length === 0 ? (
+        <div className="session-empty">
+          <i className="bi bi-calendar-x"></i>
+          <h5>No dates added yet</h5>
+          <p>Add the dates and time ranges when you are available.</p>
+        </div>
+      ) : (
+        <div className="availability-list">
+          {dates.map((item) => (
+            <div className="availability-card p-3" key={item.date}>
+              <h5>{formatAvailabilityDate(item.date)}</h5>
+
+              {item.slots.map((slot, index) => (
+                <div
+                  key={`${slot.startTime}-${index}`}
+                  className="availability-slot"
+                >
+                  <span>
+                    {slot.startTime} – {slot.endTime}
+                  </span>
+                  <button
+                    type="button"
+                    className="remove-slot-btn"
+                    aria-label={`Remove ${slot.startTime} to ${slot.endTime}`}
+                    onClick={() => removeSlot(item.date, index)}
+                  >
+                    <i className="bi bi-trash"></i>
+                  </button>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="availability-footer">
         <button

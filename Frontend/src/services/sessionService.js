@@ -3,6 +3,9 @@ import api from "./api";
 export const saveAvailability = (data) =>
   api.patch("/sessions/availability", data);
 
+export const getMyAvailability = () =>
+  api.get("/sessions/availability/me");
+
 export const getAvailability = (teacherId) =>
   api.get(`/sessions/availability/${teacherId}`);
 

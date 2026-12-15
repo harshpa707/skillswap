@@ -8,11 +8,21 @@ import {
   findAccount,
   normalizeRole,
 } from "../utils/accounts.js";
+import { getUserRoom } from "../sockets/sockets.js";
+import { notifyUser } from "../utils/pushNotifications.js";
 
 // Time helpers
 const isValidTime = (time) =>
   typeof time === "string" &&
   /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
+const isValidDate = (date) =>
+  typeof date === "string" &&
+  /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+  !Number.isNaN(Date.parse(`${date}T00:00:00.000Z`)) &&
+  new Date(`${date}T00:00:00.000Z`)
+    .toISOString()
+    .startsWith(date);
 
 const toMinutes = (time) => {
   const [hours, minutes] = time.split(":").map(Number);
@@ -36,17 +46,11 @@ const getZonedParts = (date, timezone) => {
   );
 };
 
-const weekdayNumbers = {
-  Sunday: 0,
-  Monday: 1,
-  Tuesday: 2,
-  Wednesday: 3,
-  Thursday: 4,
-  Friday: 5,
-  Saturday: 6,
+const getDateInTimezone = (date, timezone) => {
+  const { year, month, day } = getZonedParts(date, timezone);
+  return `${year}-${month}-${day}`;
 };
 
-// 1. Save teacher availability
 export const updateAvailability = async (req, res) => {
   try {
     if (normalizeRole(req.user.role) !== "teacher") {
@@ -56,39 +60,48 @@ export const updateAvailability = async (req, res) => {
       });
     }
 
-    const { weeklySchedule } = req.body;
+    const { dates } = req.body || {};
 
     if (
-      !Array.isArray(weeklySchedule) ||
-      weeklySchedule.length > 7
+      !Array.isArray(dates) ||
+      dates.length > 365
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid weekly schedule.",
+        message: "Invalid availability dates.",
       });
     }
 
-    const usedDays = new Set();
+    const timezone = "Asia/Kolkata";
+    const today = getDateInTimezone(new Date(), timezone);
+    const usedDates = new Set();
+    const normalizedDates = [];
 
-    for (const day of weeklySchedule) {
+    for (const item of dates) {
       if (
-        !Number.isInteger(day.dayOfWeek) ||
-        day.dayOfWeek < 0 ||
-        day.dayOfWeek > 6 ||
-        usedDays.has(day.dayOfWeek) ||
-        typeof day.enabled !== "boolean" ||
-        !Array.isArray(day.slots) ||
-        day.slots.length > 12
+        !item ||
+        !isValidDate(item.date) ||
+        item.date < today ||
+        usedDates.has(item.date) ||
+        !Array.isArray(item.slots) ||
+        item.slots.length === 0 ||
+        item.slots.length > 12 ||
+        item.slots.some(
+          (slot) =>
+            !slot ||
+            !isValidTime(slot.startTime) ||
+            !isValidTime(slot.endTime)
+        )
       ) {
         return res.status(400).json({
           success: false,
-          message: "Invalid day or time slots.",
+          message: "Invalid date or time slots.",
         });
       }
 
-      usedDays.add(day.dayOfWeek);
+      usedDates.add(item.date);
 
-      const sortedSlots = [...day.slots].sort(
+      const sortedSlots = [...item.slots].sort(
         (a, b) => {
           if (!isValidTime(a.startTime) || !isValidTime(b.startTime)) {
             return 0;
@@ -104,11 +117,11 @@ export const updateAvailability = async (req, res) => {
         if (
           !isValidTime(slot.startTime) ||
           !isValidTime(slot.endTime) ||
-          toMinutes(slot.startTime) >= toMinutes(slot.endTime)
+          toMinutes(slot.endTime) - toMinutes(slot.startTime) < 60
         ) {
           return res.status(400).json({
             success: false,
-            message: "Invalid start or end time.",
+            message: "Invalid availability start or end time.",
           });
         }
 
@@ -119,10 +132,18 @@ export const updateAvailability = async (req, res) => {
         ) {
           return res.status(400).json({
             success: false,
-            message: "Time slots cannot overlap.",
+            message: "Availability time slots cannot overlap.",
           });
         }
       }
+
+      normalizedDates.push({
+        date: item.date,
+        slots: sortedSlots.map(({ startTime, endTime }) => ({
+          startTime,
+          endTime,
+        })),
+      });
     }
 
     const teacher = await Teacher.findById(req.user.id);
@@ -135,12 +156,10 @@ export const updateAvailability = async (req, res) => {
     }
 
     teacher.availability = {
-      timezone: "Asia/Kolkata",
-      weeklySchedule: weeklySchedule.map((day) => ({
-        dayOfWeek: day.dayOfWeek,
-        enabled: day.enabled,
-        slots: day.enabled ? day.slots : [],
-      })),
+      timezone,
+      dates: normalizedDates.sort((a, b) =>
+        a.date.localeCompare(b.date)
+      ),
     };
 
     await teacher.save();
@@ -160,10 +179,20 @@ export const updateAvailability = async (req, res) => {
   }
 };
 
-// 2. Get teacher availability
 export const getAvailability = async (req, res) => {
   try {
-    const teacherId = req.params.teacherId;
+    let teacherId = req.params.teacherId;
+
+    if (teacherId === "me") {
+      if (normalizeRole(req.user.role) !== "teacher") {
+        return res.status(403).json({
+          success: false,
+          message: "Only teachers can view their availability settings.",
+        });
+      }
+
+      teacherId = req.user.id;
+    }
 
     if (!mongoose.isValidObjectId(teacherId)) {
       return res.status(400).json({
@@ -182,6 +211,14 @@ export const getAvailability = async (req, res) => {
       });
     }
 
+    const timezone =
+      teacher.availability?.timezone || "Asia/Kolkata";
+    const bookedSessions = await LearningSession.find({
+      teacherId,
+      status: { $in: ["Pending", "Confirmed"] },
+      endAt: { $gt: new Date() },
+    }).select("startAt endAt");
+
     return res.status(200).json({
       success: true,
       teacher: {
@@ -190,9 +227,13 @@ export const getAvailability = async (req, res) => {
         profileImage: teacher.profileImage,
       },
       availability: teacher.availability || {
-        timezone: "Asia/Kolkata",
-        weeklySchedule: [],
+        timezone,
+        dates: [],
       },
+      bookedSlots: bookedSessions.map((session) => ({
+        startAt: session.startAt,
+        endAt: session.endAt,
+      })),
     });
   } catch (error) {
     console.error("Get availability:", error);
@@ -204,7 +245,6 @@ export const getAvailability = async (req, res) => {
   }
 };
 
-// 3. Book session
 export const bookSession = async (req, res) => {
   try {
     if (normalizeRole(req.user.role) !== "student") {
@@ -218,7 +258,7 @@ export const bookSession = async (req, res) => {
       teacherId,
       skill,
       startAt,
-      duration = 30,
+      duration = 60,
       message = "",
     } = req.body || {};
 
@@ -227,7 +267,7 @@ export const bookSession = async (req, res) => {
       typeof skill !== "string" ||
       !skill.trim() ||
       skill.trim().length > 100 ||
-      ![30, 60, 90, 120].includes(duration) ||
+      duration !== 60 ||
       typeof startAt !== "string" ||
       typeof message !== "string" ||
       message.length > 500
@@ -280,7 +320,6 @@ export const bookSession = async (req, res) => {
       });
     }
 
-    // Check teacher's timezone and weekly availability
     const timezone =
       teacher.availability?.timezone || "Asia/Kolkata";
 
@@ -297,8 +336,6 @@ export const bookSession = async (req, res) => {
       });
     }
 
-    const dayOfWeek = weekdayNumbers[startParts.weekday];
-
     const startMinutes =
       Number(startParts.hour) * 60 +
       Number(startParts.minute);
@@ -312,14 +349,12 @@ export const bookSession = async (req, res) => {
       startParts.month === endParts.month &&
       startParts.day === endParts.day;
 
-    const daySchedule =
-      teacher.availability?.weeklySchedule?.find(
-        (day) =>
-          day.dayOfWeek === dayOfWeek &&
-          day.enabled === true
-      );
+    const sessionDate = getDateInTimezone(start, timezone);
+    const dateAvailability = teacher.availability?.dates?.find(
+      (item) => item.date === sessionDate
+    );
 
-    const available = daySchedule?.slots?.some((slot) => {
+    const available = dateAvailability?.slots?.some((slot) => {
       return (
         sameLocalDate &&
         startMinutes >= toMinutes(slot.startTime) &&
@@ -359,6 +394,36 @@ export const bookSession = async (req, res) => {
       message: message.trim(),
     });
 
+    const io = req.app.get("io");
+    const sessionEvent = {
+      sessionId: String(session._id),
+      status: session.status,
+    };
+
+    io
+      ?.to(getUserRoom(String(student._id), "student"))
+      .emit("session:created", sessionEvent);
+    io
+      ?.to(getUserRoom(String(teacher._id), "teacher"))
+      .emit("session:created", sessionEvent);
+
+    const notification = {
+      title: "New session request",
+      body: `A student requested a ${duration}-minute ${skill.trim()} session. Review it in My Sessions.`,
+      url: "/sessions",
+      type: "session",
+      eventId: `${session._id}:created`,
+    };
+    io
+      ?.to(getUserRoom(String(teacher._id), "teacher"))
+      .emit("notification:new", notification);
+
+    await notifyUser({
+      id: teacher._id,
+      role: "teacher",
+      ...notification,
+    });
+
     return res.status(201).json({
       success: true,
       message: "Booking request sent successfully.",
@@ -374,7 +439,6 @@ export const bookSession = async (req, res) => {
   }
 };
 
-// 4. Get current user's sessions
 export const getMySessions = async (req, res) => {
   try {
     const role = normalizeRole(req.user.role);
@@ -392,24 +456,19 @@ export const getMySessions = async (req, res) => {
         : { studentId: req.user.id };
 
     const sessions = await LearningSession.find(filter)
+      .populate("teacherId", "name email profileImage")
       .sort({ startAt: 1 })
       .limit(200)
       .lean();
 
     const populatedSessions = await Promise.all(
       sessions.map(async (session) => {
-        const [teacher, student] = await Promise.all([
-          findAccount(
-            session.teacherId,
-            "teacher",
-            "name profileImage"
-          ),
-          findAccount(
-            session.studentId,
-            "student",
-            "name profileImage"
-          ),
-        ]);
+        const student = await findAccount(
+          session.studentId,
+          "student",
+          "name profileImage"
+        );
+        const teacher = session.teacherId;
 
         return {
           ...session,
@@ -418,6 +477,7 @@ export const getMySessions = async (req, res) => {
             ? {
                 id: String(teacher._id),
                 name: teacher.name,
+                email: teacher.email,
                 profileImage: teacher.profileImage,
               }
             : null,
@@ -435,6 +495,7 @@ export const getMySessions = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      role,
       total: populatedSessions.length,
       sessions: populatedSessions,
     });
@@ -541,6 +602,52 @@ export const updateSessionStatus = async (req, res) => {
 
     session.status = status;
     await session.save();
+
+    const io = req.app.get("io");
+    const sessionEvent = {
+      sessionId: String(session._id),
+      status: session.status,
+    };
+    const teacherRoom = getUserRoom(
+      String(session.teacherId),
+      "teacher"
+    );
+    const studentRoom = getUserRoom(
+      String(session.studentId),
+      "student"
+    );
+
+    io?.to(teacherRoom).emit("session:updated", sessionEvent);
+    io?.to(studentRoom).emit("session:updated", sessionEvent);
+
+    if (["Confirmed", "Rejected", "Cancelled"].includes(status)) {
+      const recipient =
+        status === "Cancelled" && isStudent
+          ? { id: session.teacherId, role: "teacher" }
+          : { id: session.studentId, role: "student" };
+      const notification = {
+        title:
+          status === "Confirmed"
+            ? "Session confirmed"
+            : status === "Rejected"
+              ? "Session request declined"
+              : "Session cancelled",
+        body:
+          status === "Confirmed"
+            ? "Your teacher confirmed the session. Check My Sessions for the date and time."
+            : status === "Rejected"
+              ? "Your teacher declined the session request."
+              : "The session was cancelled. Check My Sessions for details.",
+        url: "/sessions",
+        type: "session",
+        eventId: `${session._id}:${status}`,
+      };
+
+      io
+        ?.to(getUserRoom(String(recipient.id), recipient.role))
+        .emit("notification:new", notification);
+      await notifyUser({ ...recipient, ...notification });
+    }
 
     return res.status(200).json({
       success: true,

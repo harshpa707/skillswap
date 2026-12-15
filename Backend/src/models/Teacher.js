@@ -30,17 +30,11 @@ const teacherSchema = new mongoose.Schema(
         type: String,
         default: "Asia/Kolkata",
       },
-      weeklySchedule: [
+      dates: [
         {
-          dayOfWeek: {
-            type: Number,
-            min: 0,
-            max: 6,
+          date: {
+            type: String,
             required: true,
-          },
-          enabled: {
-            type: Boolean,
-            default: false,
           },
           slots: [
             {

@@ -3,6 +3,7 @@ import HeroSection from "../components/HeroSection";
 import HowItWorks from "../components/HowItWorks";
 import Categories from "../components/Categories";
 import TopExperts from "../components/TopExperts";
+import UpcomingSessions from "../components/UpcomingSessions";
 import Footer from "../components/Footer";
 
 function StudentHome() {
@@ -13,6 +14,10 @@ function StudentHome() {
       <main>
         <HeroSection studentMode />
         <HowItWorks studentMode />
+
+        <section className="container py-3">
+          <UpcomingSessions />
+        </section>
 
         <section className="student-discovery container">
           <Categories studentMode />

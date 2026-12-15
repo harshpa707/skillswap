@@ -4,19 +4,27 @@ import {
   getMySessions,
   updateSessionStatus,
 } from "../services/sessionService";
+import { useAuth } from "../auth/useAuth";
+import StreamVideoRoom from "../video/StreamVideoRoom";
 
 
 const MySessions = () => {
+  const { user, connectSocket } = useAuth();
   const [sessions, setSessions] = useState([]);
+  const [role, setRole] = useState(user?.role?.toLowerCase() || "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState(null);
+  const [activeSession, setActiveSession] = useState(null);
 
   const fetchSessions = useCallback(async () => {
     try {
-      setError("");
       const response = await getMySessions();
+      setError("");
       setSessions(response.data.sessions || []);
+      if (response.data.role) {
+        setRole(response.data.role.toLowerCase());
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -28,8 +36,65 @@ const MySessions = () => {
   }, []);
 
   useEffect(() => {
-    fetchSessions();
-  }, [fetchSessions]);
+    let ignore = false;
+
+    getMySessions()
+      .then((response) => {
+        if (ignore) return;
+        setError("");
+        setSessions(response.data.sessions || []);
+        if (response.data.role) {
+          setRole(response.data.role.toLowerCase());
+        }
+      })
+      .catch((err) => {
+        if (ignore) return;
+        setError(
+          err.response?.data?.message ||
+            "Unable to load sessions."
+        );
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const socket = connectSocket();
+    if (!socket) return undefined;
+
+    let ignore = false;
+    const refreshSessions = () => {
+      getMySessions()
+        .then((response) => {
+          if (ignore) return;
+          setSessions(response.data.sessions || []);
+          if (response.data.role) {
+            setRole(response.data.role.toLowerCase());
+          }
+        })
+        .catch((err) => {
+          if (!ignore) {
+            setError(
+              err.response?.data?.message ||
+                "Unable to refresh your sessions."
+            );
+          }
+        });
+    };
+
+    socket.on("session:created", refreshSessions);
+    socket.on("session:updated", refreshSessions);
+    return () => {
+      ignore = true;
+      socket.off("session:created", refreshSessions);
+      socket.off("session:updated", refreshSessions);
+    };
+  }, [connectSocket]);
 
   const handleStatus = async (id, status) => {
     try {
@@ -103,6 +168,13 @@ const MySessions = () => {
         <div className="alert alert-danger">{error}</div>
       )}
 
+      {role === "student" && (
+        <p className="text-muted">
+          Your accepted sessions show the teacher&apos;s date and time to
+          attend.
+        </p>
+      )}
+
       <div className="session-stats">
         <div className="session-stat-card">
           <span>Total Sessions</span>
@@ -139,7 +211,17 @@ const MySessions = () => {
             <p>Your learning session bookings will appear here.</p>
           </div>
         ) : (
-          sessions.map((session) => (
+          sessions.map((session) => {
+            const isTeacher = role === "teacher";
+            const canCancel =
+              ["Pending", "Confirmed"].includes(session.status) &&
+              new Date(session.startAt) > new Date();
+            const canComplete =
+              isTeacher &&
+              session.status === "Confirmed" &&
+              new Date(session.endAt) <= new Date();
+
+            return (
             <div className="session-card" key={session._id}>
               <div className="session-card-top">
                 <div>
@@ -176,7 +258,9 @@ const MySessions = () => {
               <div className="session-details">
                 <div>
                   <i className="bi bi-calendar3"></i>
-                  <span>{formatDate(session.startAt)}</span>
+                  <span>
+                    Attend on {formatDate(session.startAt)}
+                  </span>
                 </div>
 
                 <div>
@@ -200,7 +284,7 @@ const MySessions = () => {
               )}
 
               <div className="session-actions">
-                {session.status === "Pending" && (
+                {isTeacher && session.status === "Pending" && (
                   <>
                     <button
                       className="session-primary-btn"
@@ -224,28 +308,41 @@ const MySessions = () => {
                   </>
                 )}
 
-                {session.status === "Confirmed" && (
-                  <>
-                    <button
-                      className="session-danger-btn"
-                      disabled={updatingId === session._id}
-                      onClick={() =>
-                        handleStatus(session._id, "Cancelled")
-                      }
-                    >
-                      Cancel Session
-                    </button>
+                {canCancel && (
+                  <button
+                    className="session-danger-btn"
+                    disabled={updatingId === session._id}
+                    onClick={() =>
+                      handleStatus(session._id, "Cancelled")
+                    }
+                  >
+                    Cancel Session
+                  </button>
+                )}
 
-                    <button
-                      className="session-outline-btn"
-                      disabled={updatingId === session._id}
-                      onClick={() =>
-                        handleStatus(session._id, "Completed")
-                      }
-                    >
-                      Mark Completed
-                    </button>
-                  </>
+                {canComplete && (
+                  <button
+                    className="session-outline-btn"
+                    disabled={updatingId === session._id}
+                    onClick={() =>
+                      handleStatus(session._id, "Completed")
+                    }
+                  >
+                    Mark Completed
+                  </button>
+                )}
+
+                {session.status === "Confirmed" && (
+                  <button
+                    type="button"
+                    className="session-primary-btn"
+                    onClick={() => setActiveSession(session)}
+                  >
+                    <i className="bi bi-camera-video-fill me-2"></i>
+                    {role === "teacher"
+                      ? "Start Video Session"
+                      : "Join Video Session"}
+                  </button>
                 )}
 
                 {updatingId === session._id && (
@@ -253,9 +350,32 @@ const MySessions = () => {
                 )}
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
+
+      {activeSession && (
+        <div
+          className="video-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="SkillSwap Live Classroom"
+        >
+          <button
+            type="button"
+            className="btn btn-danger mb-3"
+            onClick={() => setActiveSession(null)}
+          >
+            Close Classroom
+          </button>
+
+          <StreamVideoRoom
+            sessionId={activeSession._id}
+            onLeave={() => setActiveSession(null)}
+          />
+        </div>
+      )}
     </div>
   );
 };

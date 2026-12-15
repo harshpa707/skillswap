@@ -1,10 +1,12 @@
 
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 import { useSiteContent } from "../content/siteContentState";
+import DirectCall from "../components/video/DirectCall";
+import StreamVideoRoom from "../video/StreamVideoRoom";
 
 import {
   getAcceptedConnections,
@@ -76,11 +78,14 @@ const formatDate = (date) => {
 function Messages() {
   const content = useSiteContent();
   const { user: currentUser, connectSocket } = useAuth();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const isTeacher = currentUser?.role?.toLowerCase() === "teacher";
 
   // States
   const [requests, setRequests] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [sessions, setSessions] = useState([]);
 
   const [selectedContact, setSelectedContact] = useState(null);
   const [showMobileContacts, setShowMobileContacts] = useState(false);
@@ -90,10 +95,8 @@ function Messages() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-
-  // ----------------------------------
-  // LOAD REQUESTS AND MESSAGES
-  // ----------------------------------
+  const [activeCall, setActiveCall] = useState(null);
+  const [activeStreamSession, setActiveStreamSession] = useState(null);
 
   useEffect(() => {
     let ignore = false;
@@ -103,10 +106,11 @@ function Messages() {
         setLoading(true);
         setError("");
 
-        const [requestsResponse, messagesResponse] =
+        const [requestsResponse, messagesResponse, sessionsResponse] =
           await Promise.all([
             api.get("/requests"),
             api.get("/messages"),
+            api.get("/sessions/my"),
           ]);
 
         if (ignore) return;
@@ -121,6 +125,7 @@ function Messages() {
             messagesResponse.data.messages || []
           )
         );
+        setSessions(sessionsResponse.data.sessions || []);
       } catch (err) {
         console.error("Unable to load messages:", err);
 
@@ -190,16 +195,27 @@ function Messages() {
 
     socket.on("message:new", receiveMessage);
     socket.on("connect", syncAfterReconnect);
+    const receiveCall = (incomingCall) => {
+      if (!incomingCall?.callId || !incomingCall?.from) return;
+      setActiveCall({
+        ...incomingCall,
+        direction: "incoming",
+        to: incomingCall.to,
+        from: {
+          ...incomingCall.from,
+          name: incomingCall.from.name,
+        },
+      });
+    };
+    socket.on("call:incoming", receiveCall);
 
     return () => {
       socket.off("message:new", receiveMessage);
       socket.off("connect", syncAfterReconnect);
+      socket.off("call:incoming", receiveCall);
     };
   }, [connectSocket, currentUser]);
 
-  // ----------------------------------
-  // ACCEPTED CONNECTIONS
-  // ----------------------------------
 
   const connections = useMemo(() => {
     if (!currentUser) return [];
@@ -210,9 +226,6 @@ function Messages() {
     );
   }, [requests, currentUser]);
 
-  // ----------------------------------
-  // ACTIVE CONTACT
-  // ----------------------------------
 
   const activeContact = useMemo(() => {
     const requestedContact = searchParams.get("contact");
@@ -234,10 +247,6 @@ function Messages() {
       null
     );
   }, [connections, loading, searchParams, selectedContact]);
-
-  // ----------------------------------
-  // GET CONVERSATION MESSAGES
-  // ----------------------------------
 
   const conversationMessages = useMemo(() => {
     if (!activeContact || !currentUser) return [];
@@ -269,10 +278,7 @@ function Messages() {
       );
   }, [messages, activeContact, currentUser]);
 
-  // ----------------------------------
-  // SEARCH CONNECTIONS
-  // ----------------------------------
-
+ 
   const filteredConnections = useMemo(() => {
     return connections.filter((contact) =>
       (contact.name || "")
@@ -374,6 +380,62 @@ function Messages() {
     }
   };
 
+  const startDirectCall = (type) => {
+    if (!activeContact?.id || !activeContact?.role) {
+      alert("This conversation is missing the member account details.");
+      return;
+    }
+
+    setActiveCall({
+      callId: `direct-${Date.now()}-${String(currentUser.id)}`,
+      direction: "outgoing",
+      type,
+      from: {
+        id: String(currentUser.id),
+        role: String(currentUser.role).toLowerCase(),
+        name: currentUser.name,
+      },
+      to: {
+        id: String(activeContact.id),
+        role: String(activeContact.role).toLowerCase(),
+        name: activeContact.name,
+      },
+    });
+  };
+
+  const startStreamVideoCall = () => {
+    if (!activeContact?.id) {
+      alert("Please select a member to start a video call.");
+      return;
+    }
+
+    const contactId = String(activeContact.id);
+    const confirmedSession = sessions.find((session) => {
+      if (session.status !== "Confirmed") return false;
+
+      const teacherId = String(
+        session.teacher?.id || session.teacherId?._id || session.teacherId || ""
+      );
+      const studentId = String(
+        session.student?.id || session.studentId?._id || session.studentId || ""
+      );
+
+      return (
+        (teacherId === contactId && String(currentUser.id) === studentId) ||
+        (studentId === contactId && String(currentUser.id) === teacherId)
+      );
+    });
+
+    if (!confirmedSession?._id) {
+      alert(
+        "Video call is available only for an accepted and confirmed learning session."
+      );
+      return;
+    }
+
+    setActiveStreamSession(confirmedSession);
+  };
+
   // ----------------------------------
   // SELECT CONTACT
   // ----------------------------------
@@ -415,12 +477,7 @@ function Messages() {
           activeContact ? "has-active-contact" : ""
         } ${showMobileContacts ? "mobile-contacts-open" : ""}`}
       >
-
-        {/* LEFT SIDEBAR */}
-
         <aside className="messages-sidebar">
-
-          {/* SIDEBAR HEADER */}
 
           <div className="messages-sidebar-header">
 
@@ -447,7 +504,6 @@ function Messages() {
 
           </div>
 
-          {/* SEARCH */}
 
           <div className="messages-search">
 
@@ -473,14 +529,13 @@ function Messages() {
 
           </div>
 
-          {/* CONNECTION HEADING */}
 
           <div className="messages-contact-heading">
             <span>ALL MESSAGES</span>
             <span>{filteredConnections.length}</span>
           </div>
 
-          {/* CONNECTION LIST */}
+
 
           <div className="messages-contact-list">
 
@@ -597,8 +652,6 @@ function Messages() {
 
             <>
 
-              {/* CHAT HEADER */}
-
               <div className="chat-header">
 
                 <button
@@ -636,10 +689,22 @@ function Messages() {
 
                 <div className="chat-header-actions">
 
+                  {isTeacher && (
+                    <button
+                      type="button"
+                      title="Create availability"
+                      aria-label="Create availability"
+                      onClick={() => navigate("/availability")}
+                    >
+                      <i className="bi bi-calendar-plus"></i>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     title="Audio call"
-                    disabled
+                    aria-label={`Audio call ${activeContact.name || "member"}`}
+                    onClick={() => startDirectCall("audio")}
                   >
                     <i className="bi bi-telephone"></i>
                   </button>
@@ -647,7 +712,8 @@ function Messages() {
                   <button
                     type="button"
                     title="Video call"
-                    disabled
+                    aria-label={`Video call ${activeContact.name || "member"}`}
+                    onClick={startStreamVideoCall}
                   >
                     <i className="bi bi-camera-video"></i>
                   </button>
@@ -861,7 +927,6 @@ function Messages() {
 
           ) : (
 
-            /* NO CONTACT SELECTED */
 
             <div className="chat-welcome">
 
@@ -887,6 +952,36 @@ function Messages() {
           )}
 
         </main>
+
+        {activeCall && (
+          <DirectCall
+            call={activeCall}
+            currentUser={currentUser}
+            socket={connectSocket()}
+            onClose={() => setActiveCall(null)}
+          />
+        )}
+
+        {activeStreamSession && (
+          <div
+            className="video-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="SkillSwap Stream Video Call"
+          >
+            <button
+              type="button"
+              className="btn btn-danger mb-3"
+              onClick={() => setActiveStreamSession(null)}
+            >
+              Close Classroom
+            </button>
+            <StreamVideoRoom
+              sessionId={activeStreamSession._id}
+              onLeave={() => setActiveStreamSession(null)}
+            />
+          </div>
+        )}
 
       </section>
 

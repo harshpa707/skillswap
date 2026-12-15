@@ -26,7 +26,7 @@ router.patch(
 router.get(
   "/availability/me",
   (req, res, next) => {
-    req.params.teacherId = req.user.id;
+    req.params.teacherId = "me";
     next();
   },
   getAvailability
