@@ -32,6 +32,16 @@ const profileFields = new Set([
   "skillLevels",
 ]);
 
+const isValidHttpUrl = (value) => {
+  if (!value) return true;
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol);
+  } catch {
+    return false;
+  }
+};
+
 export const listUsers = async (req, res) => {
   try {
     const [students, teachers] = await Promise.all([
@@ -184,7 +194,7 @@ export const updateCurrentUser = async (req, res) => {
       updates.contact =
         typeof updates.contact === "string" ? updates.contact.trim() : "";
       if (
-        normalizeRole(req.user.role) === "student" &&
+        updates.contact &&
         (updates.contact.replace(/\D/g, "").length < 7 ||
           updates.contact.replace(/\D/g, "").length > 15)
       ) {
@@ -217,6 +227,12 @@ export const updateCurrentUser = async (req, res) => {
             .map((skill) => [skill.toLowerCase(), skill])
         ).values(),
       ];
+      if (cleanSkills.join(", ").length > 500) {
+        return res.status(400).json({
+          success: false,
+          message: "Skills must be 500 characters or fewer.",
+        });
+      }
       updates.skills =
         normalizeRole(req.user.role) === "student"
           ? cleanSkills
@@ -244,6 +260,49 @@ export const updateCurrentUser = async (req, res) => {
         });
       }
       updates.bio = updates.bio.trim();
+    }
+
+    for (const field of [
+      "location",
+      "specialization",
+      "collegeName",
+      "branch",
+      "companyName",
+    ]) {
+      if (updates[field] !== undefined) {
+        updates[field] =
+          typeof updates[field] === "string" ? updates[field].trim() : "";
+        if (updates[field].length > 100) {
+          return res.status(400).json({
+            success: false,
+            message: `${field} must be 100 characters or fewer.`,
+          });
+        }
+      }
+    }
+
+    if (updates.experience !== undefined) {
+      updates.experience =
+        typeof updates.experience === "string" ? updates.experience.trim() : "";
+      if (updates.experience.length > 50) {
+        return res.status(400).json({
+          success: false,
+          message: "Experience must be 50 characters or fewer.",
+        });
+      }
+    }
+
+    for (const field of ["projectLink", "linkedinUrl"]) {
+      if (updates[field] !== undefined) {
+        updates[field] =
+          typeof updates[field] === "string" ? updates[field].trim() : "";
+        if (!isValidHttpUrl(updates[field])) {
+          return res.status(400).json({
+            success: false,
+            message: `Please enter a valid ${field === "projectLink" ? "project" : "LinkedIn"} URL.`,
+          });
+        }
+      }
     }
 
     if (updates.skillLevels !== undefined) {

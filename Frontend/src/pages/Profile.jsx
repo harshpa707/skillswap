@@ -75,6 +75,15 @@ function isHttpUrl(value) {
   }
 }
 
+function ProfileFieldError({ id, message }) {
+  if (!message) return null;
+  return (
+    <small id={id} className="profile-field-error" role="alert">
+      {message}
+    </small>
+  );
+}
+
 function Profile() {
   const content = useSiteContent();
   const navigate = useNavigate();
@@ -93,6 +102,7 @@ function Profile() {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const role =
     typeof user?.role === "string" ? user.role.toLowerCase() : "";
@@ -133,6 +143,12 @@ function Profile() {
       ...prev,
       [name]: value,
     }));
+    setFieldErrors((previous) => {
+      if (!previous[name]) return previous;
+      const next = { ...previous };
+      delete next[name];
+      return next;
+    });
   };
 
   const uploadProfileImage = async (
@@ -310,49 +326,81 @@ function Profile() {
     try {
       const cleanName = user.name?.trim();
       const cleanEmail = user.email?.trim().toLowerCase();
-
-      if (!cleanName || cleanName.length < 3 || cleanName.length > 34) {
-        Swal.fire("Error", "Please enter a valid name.", "error");
-        return;
-      }
-
-      if (!/^[A-Za-z ]+$/.test(cleanName)) {
-        Swal.fire(
-          "Error",
-          "Name can contain only letters and spaces.",
-          "error"
-        );
-        return;
-      }
-
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail || "")) {
-        Swal.fire("Error", "Please enter a valid email.", "error");
-        return;
-      }
-
       const cleanProjectLink = user.projectLink?.trim() || "";
       const cleanLinkedinUrl = user.linkedinUrl?.trim() || "";
       const cleanProjects =
         typeof user.projects === "string" ? user.projects.trim() : "";
       const cleanBio = typeof user.bio === "string" ? user.bio.trim() : "";
+      const cleanContact = user.contact?.trim() || "";
+      const cleanLocation = user.location?.trim() || "";
+      const cleanSkills =
+        Array.isArray(user.skills)
+          ? user.skills.filter((skill) => typeof skill === "string").join(", ")
+          : (user.skills?.trim() || "");
+
+      const errors = {};
+
+      if (!cleanName || cleanName.length < 3 || cleanName.length > 34) {
+        errors.name = "Name must be between 3 and 34 characters.";
+      } else if (!/^[A-Za-z ]+$/.test(cleanName)) {
+        errors.name = "Name can contain only letters and spaces.";
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail || "")) {
+        errors.email = "Enter a valid email address.";
+      }
+
+      if (
+        cleanContact &&
+        (cleanContact.replace(/\D/g, "").length < 7 ||
+          cleanContact.replace(/\D/g, "").length > 15)
+      ) {
+        errors.contact = "Contact number must contain 7 to 15 digits.";
+      }
+
+      if (cleanLocation.length > 100) {
+        errors.location = "Location must be 100 characters or fewer.";
+      }
 
       if (cleanProjectLink && !isHttpUrl(cleanProjectLink)) {
-        Swal.fire("Error", "Please enter a valid project URL.", "error");
-        return;
+        errors.projectLink = "Enter a valid project URL starting with http:// or https://.";
       }
 
       if (cleanLinkedinUrl && !isHttpUrl(cleanLinkedinUrl)) {
-        Swal.fire("Error", "Please enter a valid LinkedIn URL.", "error");
-        return;
+        errors.linkedinUrl = "Enter a valid LinkedIn URL starting with http:// or https://.";
       }
 
       if (cleanProjects.length > 1000) {
-        Swal.fire("Error", "Projects must be 1000 characters or fewer.", "error");
-        return;
+        errors.projects = "Projects must be 1000 characters or fewer.";
       }
 
       if (cleanBio.length > 200) {
-        Swal.fire("Error", "About Me must be 200 characters or fewer.", "error");
+        errors.bio = "About Me must be 200 characters or fewer.";
+      }
+
+      if (cleanSkills.length > 500) {
+        errors.skills = "Skills must be 500 characters or fewer.";
+      }
+
+      for (const field of [
+        "specialization",
+        "collegeName",
+        "branch",
+        "companyName",
+      ]) {
+        if (String(user[field]?.trim() || "").length > 100) {
+          errors[field] = "This field must be 100 characters or fewer.";
+        }
+      }
+
+      if (String(user.experience?.trim() || "").length > 50) {
+        errors.experience = "Experience must be 50 characters or fewer.";
+      }
+
+      setFieldErrors(errors);
+      if (Object.keys(errors).length > 0) {
+        const firstField = Object.keys(errors)[0];
+        document.querySelector(`[name="${firstField}"]`)?.focus();
         return;
       }
 
@@ -406,6 +454,7 @@ function Profile() {
 
   const handleCancel = () => {
     setUser(account);
+    setFieldErrors({});
   };
 
   const handleLogout = async () => {
@@ -645,8 +694,12 @@ function Profile() {
                         value={user.name || ""}
                         onChange={handleChange}
                         placeholder="Enter your name"
+                        maxLength={34}
+                        aria-invalid={Boolean(fieldErrors.name)}
+                        aria-describedby={fieldErrors.name ? "name-error" : undefined}
                       />
                     </div>
+                    <ProfileFieldError id="name-error" message={fieldErrors.name} />
                   </div>
 
                   <div className="col-md-6">
@@ -659,8 +712,11 @@ function Profile() {
                         value={user.email || ""}
                         onChange={handleChange}
                         placeholder="Enter your email"
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={fieldErrors.email ? "email-error" : undefined}
                       />
                     </div>
+                    <ProfileFieldError id="email-error" message={fieldErrors.email} />
                   </div>
 
                   <div className="col-md-6">
@@ -673,8 +729,13 @@ function Profile() {
                         value={user.contact || ""}
                         onChange={handleChange}
                         placeholder="Enter contact number"
+                        inputMode="tel"
+                        maxLength={20}
+                        aria-invalid={Boolean(fieldErrors.contact)}
+                        aria-describedby={fieldErrors.contact ? "contact-error" : undefined}
                       />
                     </div>
+                    <ProfileFieldError id="contact-error" message={fieldErrors.contact} />
                   </div>
 
                   <div className="col-md-6">
@@ -687,8 +748,12 @@ function Profile() {
                         value={user.location || ""}
                         onChange={handleChange}
                         placeholder="Enter location"
+                        maxLength={100}
+                        aria-invalid={Boolean(fieldErrors.location)}
+                        aria-describedby={fieldErrors.location ? "location-error" : undefined}
                       />
                     </div>
+                    <ProfileFieldError id="location-error" message={fieldErrors.location} />
                   </div>
 
                   {isStudent && (
@@ -703,8 +768,11 @@ function Profile() {
                           value={user.specialization || ""}
                           onChange={handleChange}
                           placeholder="e.g. Web Development"
+                          maxLength={100}
+                          aria-invalid={Boolean(fieldErrors.specialization)}
                         />
                       </div>
+                      <ProfileFieldError message={fieldErrors.specialization} />
                     </div>
                   )}
 
@@ -720,8 +788,11 @@ function Profile() {
                           value={user.collegeName || ""}
                           onChange={handleChange}
                           placeholder="Enter your college"
+                          maxLength={100}
+                          aria-invalid={Boolean(fieldErrors.collegeName)}
                         />
                       </div>
+                      <ProfileFieldError message={fieldErrors.collegeName} />
                     </div>
                   )}
 
@@ -737,8 +808,11 @@ function Profile() {
                           value={user.branch || ""}
                           onChange={handleChange}
                           placeholder="e.g. Computer Science"
+                          maxLength={100}
+                          aria-invalid={Boolean(fieldErrors.branch)}
                         />
                       </div>
+                      <ProfileFieldError message={fieldErrors.branch} />
                     </div>
                   )}
 
@@ -754,8 +828,11 @@ function Profile() {
                           value={user.companyName || ""}
                           onChange={handleChange}
                           placeholder="Enter your company"
+                          maxLength={100}
+                          aria-invalid={Boolean(fieldErrors.companyName)}
                         />
                       </div>
+                      <ProfileFieldError message={fieldErrors.companyName} />
                     </div>
                   )}
 
@@ -770,8 +847,11 @@ function Profile() {
                         value={user.experience || ""}
                         onChange={handleChange}
                         placeholder="e.g. 2 years"
+                        maxLength={50}
+                        aria-invalid={Boolean(fieldErrors.experience)}
                       />
                     </div>
+                    <ProfileFieldError message={fieldErrors.experience} />
                   </div>
 
                   <div className="col-12">
@@ -785,6 +865,7 @@ function Profile() {
                       maxLength={1000}
                       onChange={handleChange}
                       placeholder="Describe your projects"
+                      aria-invalid={Boolean(fieldErrors.projects)}
                     />
                     <small className="profile-field-hint" aria-live="polite">
                       {Math.max(
@@ -796,6 +877,7 @@ function Profile() {
                       )}{" "}
                       characters remaining
                     </small>
+                    <ProfileFieldError message={fieldErrors.projects} />
                   </div>
 
                   <div className="col-12">
@@ -809,8 +891,11 @@ function Profile() {
                         value={user.projectLink || ""}
                         onChange={handleChange}
                         placeholder="https://example.com/project"
+                        aria-invalid={Boolean(fieldErrors.projectLink)}
+                        aria-describedby={fieldErrors.projectLink ? "project-link-error" : undefined}
                       />
                     </div>
+                    <ProfileFieldError id="project-link-error" message={fieldErrors.projectLink} />
                   </div>
 
                   <div className="col-12">
@@ -824,8 +909,11 @@ function Profile() {
                         value={user.linkedinUrl || ""}
                         onChange={handleChange}
                         placeholder="https://www.linkedin.com/in/your-profile"
+                        aria-invalid={Boolean(fieldErrors.linkedinUrl)}
+                        aria-describedby={fieldErrors.linkedinUrl ? "linkedin-error" : undefined}
                       />
                     </div>
+                    <ProfileFieldError id="linkedin-error" message={fieldErrors.linkedinUrl} />
                   </div>
 
                   <div className="col-12">
@@ -838,6 +926,7 @@ function Profile() {
                       maxLength={200}
                       onChange={handleChange}
                       placeholder="Write something about yourself..."
+                      aria-invalid={Boolean(fieldErrors.bio)}
                     />
                     <small className="profile-field-hint" aria-live="polite">
                       {Math.max(
@@ -847,6 +936,7 @@ function Profile() {
                       )}{" "}
                       characters remaining
                     </small>
+                    <ProfileFieldError message={fieldErrors.bio} />
                   </div>
 
                   <div className="col-12">
@@ -865,11 +955,14 @@ function Profile() {
                         }
                         onChange={handleChange}
                         placeholder="React, JavaScript, Node.js"
+                        maxLength={500}
+                        aria-invalid={Boolean(fieldErrors.skills)}
                       />
                     </div>
                     <small className="profile-field-hint">
                       Separate multiple skills using commas.
                     </small>
+                    <ProfileFieldError message={fieldErrors.skills} />
                   </div>
 
                 </div>

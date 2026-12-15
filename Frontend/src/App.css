@@ -4002,6 +4002,23 @@ a {
   margin-top: 7px;
 }
 
+.profile-input:has(input[aria-invalid="true"]) {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08);
+}
+
+.profile-textarea[aria-invalid="true"] {
+  border-color: #dc3545;
+  box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.08);
+}
+
+.profile-field-error {
+  display: block;
+  color: #dc3545;
+  font-size: 11px;
+  margin-top: 6px;
+}
+
 .profile-actions {
   display: flex;
   gap: 12px;
