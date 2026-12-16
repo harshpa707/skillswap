@@ -369,13 +369,12 @@ export const bookSession = async (req, res) => {
       });
     }
 
-    // Prevent overlapping bookings
-    const existingBooking = await LearningSession.findOne({
-      teacherId,
-      status: { $in: ["Pending", "Confirmed"] },
-      startAt: { $lt: end },
-      endAt: { $gt: start },
-    });
+  const existingBooking = await LearningSession.findOne({
+  teacherId,
+  status: { $in: ["Pending", "Confirmed"] },
+  startAt: { $lt: end },
+  endAt: { $gt: start },
+});
 
     if (existingBooking) {
       return res.status(409).json({

@@ -30,6 +30,7 @@ const profileFields = new Set([
   "cvData",
   "cvFileName",
   "skillLevels",
+    "availability", 
 ]);
 
 const isValidHttpUrl = (value) => {

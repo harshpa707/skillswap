@@ -7,6 +7,7 @@ import api from "../services/api";
 import { useSiteContent } from "../content/siteContentState";
 import DirectCall from "../components/video/DirectCall";
 import StreamVideoRoom from "../video/StreamVideoRoom";
+// import CallHistory from "../components/video/CallHistory";
 
 import {
   getAcceptedConnections,
@@ -29,7 +30,7 @@ function mergeMessages(currentMessages, incomingMessages) {
   );
 }
 
-// Get initials from name
+
 const getInitials = (name = "User") => {
   return name
     .trim()
@@ -40,7 +41,6 @@ const getInitials = (name = "User") => {
     .toUpperCase();
 };
 
-// Format message time
 const formatTime = (date) => {
   if (!date) return "";
 

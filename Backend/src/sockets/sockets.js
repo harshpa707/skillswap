@@ -3,6 +3,8 @@ import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import LearningSession from "../models/LearningSession.js";
 import SessionMessage from "../models/SessionMessage.js";
+import CallHistory from "../models/CallHistory.js";
+
 
 const sessionRoom = (id) => `session:${id}`;
 const activeSocketsByUser = new Map();
@@ -33,7 +35,7 @@ export function initializeSocket(server, allowedOrigins) {
     },
   });
 
-  // Existing HttpOnly JWT cookie authentication
+
   io.use((socket, next) => {
     try {
       const token = getToken(
@@ -70,11 +72,7 @@ export function initializeSocket(server, allowedOrigins) {
     const activeSockets = activeSocketsByUser.get(presenceKey) || new Set();
     activeSockets.add(socket.id);
     activeSocketsByUser.set(presenceKey, activeSockets);
-
-    // Preserve existing private user room
     socket.join(`user:${role}:${id}`);
-
-    // Join booked session
     socket.on("session:join", async ({ sessionId }, callback) => {
       try {
         if (!sessionId) throw new Error("Session ID required");
@@ -114,8 +112,6 @@ export function initializeSocket(server, allowedOrigins) {
         });
       }
     });
-
-    // WebRTC offer
     socket.on("rtc:offer", ({ sessionId, offer }) => {
       if (!socket.rooms.has(sessionRoom(sessionId))) return;
 
@@ -124,8 +120,6 @@ export function initializeSocket(server, allowedOrigins) {
         { offer, from: id }
       );
     });
-
-    // WebRTC answer
     socket.on("rtc:answer", ({ sessionId, answer }) => {
       if (!socket.rooms.has(sessionRoom(sessionId))) return;
 
@@ -134,8 +128,6 @@ export function initializeSocket(server, allowedOrigins) {
         { answer, from: id }
       );
     });
-
-    // ICE candidates
     socket.on("rtc:ice-candidate", ({ sessionId, candidate }) => {
       if (!socket.rooms.has(sessionRoom(sessionId))) return;
 
@@ -144,8 +136,6 @@ export function initializeSocket(server, allowedOrigins) {
         { candidate, from: id }
       );
     });
-
-    // Live session chat
     socket.on("session:chat", async ({ sessionId, text }, callback) => {
       try {
         if (!socket.rooms.has(sessionRoom(sessionId))) {
@@ -197,76 +187,257 @@ export function initializeSocket(server, allowedOrigins) {
         { userId: id }
       );
     });
+const directCallRoom = (callId) => `call:${callId}`;
 
-    const directCallRoom = (callId) => `call:${callId}`;
+// Start outgoing call and save history
+socket.on("call:invite", async ({ callId, to, type }) => {
+  try {
+    if (
+      !callId ||
+      !to?.id ||
+      !to?.role ||
+      !["student", "teacher"].includes(
+        String(to.role).toLowerCase()
+      )
+    ) return;
 
- 
-socket.on("call:invite", ({ callId, to, type }) => {
-  if (
-    !callId ||
-    !to?.id ||
-    !to?.role ||
-    !["student", "teacher"].includes(
-      String(to.role).toLowerCase()
-    )
-  ) {
-    return;
+    const targetRole = String(to.role).toLowerCase();
+
+    if (targetRole === role || String(to.id) === String(id)) return;
+
+    const callType = type === "audio" ? "audio" : "video";
+
+    const history = await CallHistory.create({
+      callId,
+      callerId: String(id),
+      callerRole: role,
+      receiverId: String(to.id),
+      receiverRole: targetRole,
+      callType,
+      status: "ringing",
+      startedAt: new Date(),
+    });
+
+    socket.join(directCallRoom(callId));
+
+    io.to(getUserRoom(to.id, targetRole)).emit("call:incoming", {
+      callId,
+      type: callType,
+      from: { id: String(id), role },
+      to: { id: String(to.id), role: targetRole },
+    });
+
+    // Mark missed if receiver does not answer within 45 seconds
+    const timer = setTimeout(async () => {
+      try {
+        const updated = await CallHistory.findOneAndUpdate(
+          { callId, status: "ringing" },
+          {
+            $set: {
+              status: "missed",
+              endedAt: new Date(),
+              duration: 0,
+            },
+          },
+          { returnDocument: "after" }
+        );
+
+        if (updated) {
+          io.to(getUserRoom(id, role)).emit("call:missed", {
+            callId,
+            status: "missed",
+          });
+
+          io.to(getUserRoom(to.id, targetRole)).emit("call:missed", {
+            callId,
+            status: "missed",
+          });
+
+          io.to(directCallRoom(callId)).emit("call:ended", {
+            callId,
+            reason: "missed",
+          });
+        }
+      } catch (error) {
+        console.error("Missed call update error:", error);
+      } finally {
+        callTimers.delete(callId);
+      }
+    }, CALL_RING_TIMEOUT);
+
+    callTimers.set(callId, timer);
+
+    console.log(`Call invitation: ${role} -> ${targetRole}`);
+  } catch (error) {
+    console.error("Call invite error:", error);
   }
+});
 
-  const targetRole = String(to.role).toLowerCase();
+// Receiver accepts call
+socket.on("call:accept", async ({ callId }) => {
+  try {
+    if (!callId) return;
 
-  // Only allow Student -> Teacher or Teacher -> Student
-  if (targetRole === role) return;
+    const history = await CallHistory.findOne({
+      callId,
+      receiverId: String(id),
+      receiverRole: role,
+      status: "ringing",
+    });
 
-  // Caller must join before sending invitation
-  socket.join(directCallRoom(callId));
+    if (!history) return;
 
-  io.to(getUserRoom(to.id, targetRole)).emit("call:incoming", {
+    const timer = callTimers.get(callId);
+    if (timer) clearTimeout(timer);
+    callTimers.delete(callId);
+
+    history.status = "ongoing";
+    history.acceptedAt = new Date();
+    await history.save();
+
+    socket.join(directCallRoom(callId));
+
+    socket.to(directCallRoom(callId)).emit("call:accepted", {
+      callId,
+      acceptedBy: { id: String(id), role },
+    });
+  } catch (error) {
+    console.error("Call accept error:", error);
+  }
+});
+
+// Receiver rejects call
+socket.on("call:reject", async ({ callId }) => {
+  try {
+    if (!callId) return;
+
+    const history = await CallHistory.findOneAndUpdate(
+      {
+        callId,
+        receiverId: String(id),
+        receiverRole: role,
+        status: "ringing",
+      },
+      {
+        $set: {
+          status: "rejected",
+          endedAt: new Date(),
+          duration: 0,
+        },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (!history) return;
+
+    const timer = callTimers.get(callId);
+    if (timer) clearTimeout(timer);
+    callTimers.delete(callId);
+
+    io.to(directCallRoom(callId)).emit("call:rejected", {
+      callId,
+      rejectedBy: { id: String(id), role },
+    });
+
+    io.to(
+      getUserRoom(history.callerId, history.callerRole)
+    ).emit("call:rejected", {
+      callId,
+      rejectedBy: { id: String(id), role },
+    });
+  } catch (error) {
+    console.error("Call reject error:", error);
+  }
+});
+
+// End active call or cancel outgoing call
+socket.on("call:end", async ({ callId }) => {
+  try {
+    if (!callId) return;
+
+    const history = await CallHistory.findOne({
+      callId,
+      $or: [
+        { callerId: String(id), callerRole: role },
+        { receiverId: String(id), receiverRole: role },
+      ],
+      status: { $in: ["ringing", "ongoing"] },
+    });
+
+    if (!history) return;
+
+    const now = new Date();
+    const wasOngoing = history.status === "ongoing";
+
+    history.status = wasOngoing ? "completed" : "cancelled";
+    history.endedAt = now;
+    history.duration = wasOngoing && history.acceptedAt
+      ? Math.max(
+          0,
+          Math.floor((now - history.acceptedAt) / 1000)
+        )
+      : 0;
+
+    await history.save();
+
+    const timer = callTimers.get(callId);
+    if (timer) clearTimeout(timer);
+    callTimers.delete(callId);
+
+    socket.to(directCallRoom(callId)).emit("call:ended", {
+      callId,
+      reason: history.status,
+    });
+
+    // Also notify both users in case one has not joined the call room
+    io.to(getUserRoom(history.callerId, history.callerRole)).emit(
+      "call:ended",
+      { callId, reason: history.status }
+    );
+
+    io.to(getUserRoom(history.receiverId, history.receiverRole)).emit(
+      "call:ended",
+      { callId, reason: history.status }
+    );
+
+    socket.leave(directCallRoom(callId));
+  } catch (error) {
+    console.error("Call end error:", error);
+  }
+});
+
+// WebRTC signaling
+socket.on("call:rtc-offer", ({ callId, offer }) => {
+  if (!callId || !socket.rooms.has(directCallRoom(callId))) return;
+
+  socket.to(directCallRoom(callId)).emit("call:rtc-offer", {
     callId,
-    type: type === "audio" ? "audio" : "video",
-    from: {
-      id: String(id),
-      role,
-    },
-    to: {
-      id: String(to.id),
-      role: targetRole,
-    },
+    offer,
+    from: { id: String(id), role },
   });
+});
 
-  console.log(`Call invitation: ${role} -> ${targetRole}`);
+socket.on("call:rtc-answer", ({ callId, answer }) => {
+  if (!callId || !socket.rooms.has(directCallRoom(callId))) return;
+
+  socket.to(directCallRoom(callId)).emit("call:rtc-answer", {
+    callId,
+    answer,
+    from: { id: String(id), role },
+  });
+});
+
+socket.on("call:rtc-ice-candidate", ({ callId, candidate }) => {
+  if (!callId || !socket.rooms.has(directCallRoom(callId))) return;
+
+  socket.to(directCallRoom(callId)).emit("call:rtc-ice-candidate", {
+    callId,
+    candidate,
+    from: { id: String(id), role },
+  });
 });
 
 
-    socket.on("call:accept", ({ callId }) => {
-      if (!callId) return;
-      socket.join(directCallRoom(callId));
-      socket.to(directCallRoom(callId)).emit("call:accepted", {
-        callId,
-        acceptedBy: { id: String(id), role },
-      });
-    });
-
-    socket.on("call:reject", ({ callId, to }) => {
-      if (!callId) return;
-      socket.to(directCallRoom(callId)).emit("call:rejected", {
-        callId,
-        rejectedBy: { id: String(id), role },
-      });
-      if (to?.id && to?.role) {
-        io.to(getUserRoom(to.id, String(to.role).toLowerCase()))
-          .emit("call:rejected", {
-            callId,
-            rejectedBy: { id: String(id), role },
-          });
-      }
-    });
-
-    socket.on("call:end", ({ callId }) => {
-      if (!callId) return;
-      socket.to(directCallRoom(callId)).emit("call:ended", { callId });
-      socket.leave(directCallRoom(callId));
-    });
 
     socket.on("call:rtc-offer", ({ callId, offer }) => {
       if (!callId || !socket.rooms.has(directCallRoom(callId))) return;

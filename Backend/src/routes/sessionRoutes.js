@@ -1,8 +1,5 @@
-
 import express from "express";
-
 import { protect } from "../middleware/authMiddleware.js";
-
 import {
   updateAvailability,
   getAvailability,
@@ -10,50 +7,15 @@ import {
   getMySessions,
   updateSessionStatus,
 } from "../controllers/sessionController.js";
-
 const router = express.Router();
-
-// All session APIs require login
+router.get("/availability/:teacherId", getAvailability);
 router.use(protect);
-
-// Teacher availability
-router.patch(
-  "/availability",
-  updateAvailability
-);
-
-// Teacher's own availability
-router.get(
-  "/availability/me",
-  (req, res, next) => {
-    req.params.teacherId = "me";
-    next();
-  },
-  getAvailability
-);
-
-// Public profile's availability (login required)
-router.get(
-  "/availability/:teacherId",
-  getAvailability
-);
-
-// Student booking
-router.post(
-  "/book",
-  bookSession
-);
-
-// Logged-in user's sessions
-router.get(
-  "/my",
-  getMySessions
-);
-
-// Accept, reject, cancel, complete
-router.patch(
-  "/:id/status",
-  updateSessionStatus
-);
-
+router.patch("/availability", updateAvailability);
+router.get("/availability/me", (req, res, next) => {
+  req.params.teacherId = "me";
+  next();
+}, getAvailability);
+router.post("/book", bookSession);
+router.get("/my", getMySessions);
+router.patch("/:id/status", updateSessionStatus);
 export default router;

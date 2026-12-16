@@ -1,0 +1,86 @@
+
+.call-history-list {
+  padding: 12px 16px;
+  margin: 12px 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.call-history-heading {
+  font-size: 14px;
+  font-weight: 700;
+  color: #101d3b;
+  margin-bottom: 12px;
+}
+
+.call-history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.call-history-item:last-child {
+  border-bottom: none;
+}
+
+.call-history-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f3f4f6;
+  font-size: 17px;
+}
+
+.call-history-icon.success {
+  color: #198754;
+  background: #e8f7ef;
+}
+
+.call-history-icon.danger {
+  color: #dc3545;
+  background: #fff0f0;
+}
+
+.call-history-icon.secondary {
+  color: #6c757d;
+}
+
+.call-history-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.call-history-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #101d3b;
+}
+
+.call-history-meta {
+  font-size: 12px;
+  color: #777;
+  margin-top: 3px;
+}
+
+.call-history-status {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.call-history-status.success {
+  color: #198754;
+}
+
+.call-history-status.danger {
+  color: #dc3545;
+}
+
+.call-history-status.secondary {
+  color: #6c757d;
+}

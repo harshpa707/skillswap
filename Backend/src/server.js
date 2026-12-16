@@ -18,6 +18,7 @@ import sessionRoutes from "./routes/sessionRoutes.js";
 import sessionChatRoutes from "./routes/sessionChatRoutes.js";
 import streamRoutes from "./routes/streamRoutes.js";
 import { initializeSocket } from "./sockets/sockets.js";
+import callHistoryRoutes from "./routes/callHistoryRoutes.js";
 const app = express();
 
 const allowedOrigins = [
@@ -53,7 +54,7 @@ app.use(
 app.use(express.json({ limit: "4mb" }));
 app.use(cookieParser());
 
-// Existing API routes
+
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/requests", requestRoutes);
@@ -64,10 +65,11 @@ app.use("/api/content", siteContentRoutes);
 app.use("/api/sessions", sessionRoutes);
 app.use("/api/session-chat", sessionChatRoutes);
 app.use("/api/stream", streamRoutes);
-
+app.use("/api/call-history", callHistoryRoutes);
+app.use("/api/calls", callHistoryRoutes);
 const server = http.createServer(app);
 
-// Initialize Socket.IO
+
 const io = initializeSocket(server, allowedOrigins);
 
 
