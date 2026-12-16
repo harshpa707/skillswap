@@ -1,0 +1,233 @@
+
+.direct-call-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.direct-call-modal {
+  width: 100%;
+  max-width: 850px;
+  min-height: 420px;
+  padding: 22px;
+  overflow: hidden;
+  color: #fff;
+  background: #101d3b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.35);
+}
+
+.direct-call-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.direct-call-header h5 {
+  margin: 0 0 5px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.direct-call-header p {
+  margin: 0;
+  color: #b8c2d8;
+  font-size: 13px;
+}
+
+.direct-call-duration {
+  padding: 7px 12px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.direct-call-videos {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 340px;
+  overflow: hidden;
+  background: #080f20;
+  border-radius: 14px;
+}
+
+.direct-call-remote {
+  position: relative;
+  width: 100%;
+  height: 340px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.direct-call-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #080f20;
+  border-radius: 12px;
+}
+
+.direct-call-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #dce3f1;
+  background: #080f20;
+}
+
+.direct-call-placeholder p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.direct-call-avatar {
+  width: 85px;
+  height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #ff6900;
+  border-radius: 50%;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.direct-call-local {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  width: 160px;
+  height: 115px;
+  overflow: hidden;
+  background: #26334e;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  border-radius: 12px;
+}
+
+.direct-call-local span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 12px;
+}
+
+.direct-call-status {
+  margin: 14px 0;
+  color: #cbd5e1;
+  text-align: center;
+  font-size: 14px;
+}
+
+.direct-call-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.direct-call-controls button,
+.direct-call-actions button {
+  min-width: 95px;
+  padding: 11px 18px;
+  color: #fff;
+  background: #34435f;
+  border: none;
+  border-radius: 25px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.direct-call-controls button:hover,
+.direct-call-actions button:hover {
+  filter: brightness(1.12);
+}
+
+.direct-call-controls button.is-off {
+  background: #64748b;
+}
+
+.direct-call-controls button.direct-call-end,
+.direct-call-actions button.direct-call-reject {
+  background: #dc2626;
+}
+
+.direct-call-incoming {
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.direct-call-incoming h4 {
+  margin: 18px 0 5px;
+  font-size: 22px;
+}
+
+.direct-call-incoming p {
+  color: #cbd5e1;
+}
+
+.direct-call-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 22px;
+}
+
+.direct-call-actions button.direct-call-accept {
+  background: #16a34a;
+}
+
+@media (max-width: 600px) {
+  .direct-call-modal {
+    min-height: 0;
+    padding: 15px;
+  }
+
+  .direct-call-videos,
+  .direct-call-remote {
+    min-height: 260px;
+    height: 260px;
+  }
+
+  .direct-call-local {
+    width: 105px;
+    height: 85px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .direct-call-controls {
+    gap: 8px;
+  }
+
+  .direct-call-controls button {
+    min-width: 85px;
+    padding: 10px 12px;
+  }
+}

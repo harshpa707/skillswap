@@ -200,38 +200,43 @@ export function initializeSocket(server, allowedOrigins) {
 
     const directCallRoom = (callId) => `call:${callId}`;
 
-    socket.on("call:invite", ({ callId, to, type, callerName }) => {
-      if (
-        !callId ||
-        !to?.id ||
-        !to?.role ||
-        !["student", "teacher"].includes(String(to.role).toLowerCase())
-      ) {
-        return;
-      }
+ 
+socket.on("call:invite", ({ callId, to, type }) => {
+  if (
+    !callId ||
+    !to?.id ||
+    !to?.role ||
+    !["student", "teacher"].includes(
+      String(to.role).toLowerCase()
+    )
+  ) {
+    return;
+  }
 
-      const targetRole = String(to.role).toLowerCase();
-      io.to(getUserRoom(to.id, targetRole)).emit("call:incoming", {
-        callId,
-        type: type === "audio" ? "audio" : "video",
-        to: { id: String(to.id), role: targetRole },
-        from: {
-          id: String(id),
-          role,
-          name: callerName || (role === "teacher" ? "Teacher" : "Student"),
-        },
-      });
-    });
+  const targetRole = String(to.role).toLowerCase();
 
-    socket.on("call:join", ({ callId }, callback) => {
-      if (!callId) {
-        callback?.({ success: false, message: "Invalid call ID" });
-        return;
-      }
+  // Only allow Student -> Teacher or Teacher -> Student
+  if (targetRole === role) return;
 
-      socket.join(directCallRoom(callId));
-      callback?.({ success: true });
-    });
+  // Caller must join before sending invitation
+  socket.join(directCallRoom(callId));
+
+  io.to(getUserRoom(to.id, targetRole)).emit("call:incoming", {
+    callId,
+    type: type === "audio" ? "audio" : "video",
+    from: {
+      id: String(id),
+      role,
+    },
+    to: {
+      id: String(to.id),
+      role: targetRole,
+    },
+  });
+
+  console.log(`Call invitation: ${role} -> ${targetRole}`);
+});
+
 
     socket.on("call:accept", ({ callId }) => {
       if (!callId) return;

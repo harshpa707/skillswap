@@ -709,14 +709,14 @@ function Messages() {
                     <i className="bi bi-telephone"></i>
                   </button>
 
-                  <button
-                    type="button"
-                    title="Video call"
-                    aria-label={`Video call ${activeContact.name || "member"}`}
-                    onClick={startStreamVideoCall}
-                  >
-                    <i className="bi bi-camera-video"></i>
-                  </button>
+<button
+  type="button"
+  title="Video call"
+  aria-label={`Video call ${activeContact.name || "member"}`}
+  onClick={() => startDirectCall("video")}
+>
+  <i className="bi bi-camera-video"></i>
+</button>
 
                   <button
                     type="button"
