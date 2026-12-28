@@ -38,16 +38,17 @@ const callHistorySchema = new mongoose.Schema(
     },
 
     status: {
-      type: String,
-      enum: [
-        "ringing",
-        "ongoing",
-        "completed",
-        "missed",
-        "rejected",
-      ],
-      default: "ringing",
-    },
+  type: String,
+  enum: [
+    "ringing",
+    "ongoing",
+    "completed",
+    "missed",
+    "rejected",
+    "cancelled",
+  ],
+  default: "ringing",
+},
 
     startedAt: {
       type: Date,

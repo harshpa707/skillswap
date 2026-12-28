@@ -231,3 +231,223 @@
     padding: 10px 12px;
   }
 }
+
+.direct-call-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(5, 12, 28, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.direct-call-modal {
+  width: 100%;
+  max-width: 850px;
+  padding: 25px;
+  border-radius: 20px;
+  background: #101d3b;
+  color: #fff;
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.4);
+}
+
+.direct-call-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.direct-call-header h5 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.direct-call-header p {
+  margin: 5px 0 0;
+  color: #b5bfd2;
+}
+
+.direct-call-duration {
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: #253557;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.direct-call-incoming {
+  padding: 45px 15px;
+  text-align: center;
+}
+
+.direct-call-avatar {
+  width: 105px;
+  height: 105px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #ff6900;
+  color: white;
+  font-size: 42px;
+  font-weight: 700;
+}
+
+.direct-call-incoming h4 {
+  margin-bottom: 10px;
+  font-size: 24px;
+}
+
+.direct-call-incoming p {
+  color: #b5bfd2;
+}
+
+.direct-call-actions {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 30px;
+}
+
+.direct-call-actions button,
+.direct-call-controls button {
+  min-width: 110px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 30px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.direct-call-accept {
+  background: #16a34a;
+}
+
+.direct-call-reject,
+.direct-call-end {
+  background: #dc2626;
+}
+
+.direct-call-actions button:hover,
+.direct-call-controls button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+.direct-call-videos {
+  position: relative;
+  min-height: 350px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #080e1c;
+}
+
+.direct-call-remote {
+  position: relative;
+  width: 100%;
+  height: 430px;
+}
+
+.direct-call-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.direct-call-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #172644;
+  color: white;
+}
+
+.direct-call-placeholder .direct-call-avatar {
+  width: 85px;
+  height: 85px;
+  font-size: 32px;
+}
+
+.direct-call-local {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 180px;
+  height: 125px;
+  overflow: hidden;
+  border: 2px solid white;
+  border-radius: 12px;
+  background: #080e1c;
+}
+
+.direct-call-local span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+}
+
+.direct-call-status {
+  margin: 18px 0;
+  color: #cbd5e1;
+  text-align: center;
+}
+
+.direct-call-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.direct-call-controls button {
+  background: #33466b;
+}
+
+.direct-call-controls button.is-off {
+  background: #64748b;
+}
+
+.direct-call-controls button.direct-call-end {
+  background: #dc2626;
+}
+
+@media (max-width: 600px) {
+  .direct-call-modal {
+    padding: 15px;
+  }
+
+  .direct-call-remote {
+    height: 350px;
+  }
+
+  .direct-call-local {
+    width: 110px;
+    height: 90px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .direct-call-actions {
+    gap: 10px;
+  }
+
+  .direct-call-actions button {
+    min-width: 100px;
+  }
+}

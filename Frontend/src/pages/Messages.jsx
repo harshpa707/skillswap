@@ -5,7 +5,7 @@ import DashboardPageLayout from "../components/DashboardPageLayout";
 import { useAuth } from "../auth/useAuth";
 import api from "../services/api";
 import { useSiteContent } from "../content/siteContentState";
-import DirectCall from "../components/video/DirectCall";
+import DirectCall from "../video/DirectCall";
 import StreamVideoRoom from "../video/StreamVideoRoom";
 // import CallHistory from "../components/video/CallHistory";
 
