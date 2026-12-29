@@ -716,16 +716,15 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px;
+  padding: 100px;
   background: #f5f5f5;
 }
 
 .auth-container {
   width: min(1100px, 100%);
   min-height: 620px;
-  display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  background: #fff;
+ 
+  background: #e6e6e6;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 20px 55px rgba(28, 32, 38, 0.2);
@@ -757,8 +756,7 @@ body {
 
 .auth-left {
   width: auto;
-  /* background: linear-gradient(145deg, #ff6500, #ff8500, #ff5b00); */
-  /* color: white; */
+  background:#e6e6e6;
   padding: 42px 34px;
   text-align: center;
   display: flex;
@@ -768,21 +766,7 @@ body {
   text-shadow: none;
 }
 
-.brand-logo {
-  width: 72px;
-  height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 8px 18px rgba(255, 91, 0, 0.18);
-  font-size: 42px;
-  margin: -8px 0 2px;
-  animation: auth-logo-float 3s ease-in-out 650ms infinite;
-}
+
 
 .auth-left h2 {
   font-size: 32px;
@@ -796,46 +780,18 @@ body {
   margin-top: 5px;
 }
 
-.illustration {
-  margin-top: 25px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
 
-.illustration > i {
-  font-size: 95px;
-}
 
-.book-icon {
-  font-size: 90px;
-  margin-top: 5px;
-  transform: rotate(-8deg);
-}
 
-.features {
-  margin-top: 15px;
-  text-align: left;
-}
-
-.features div {
-  font-size: 14px;
-  margin: 12px 0;
-}
-
-.features i {
-  margin-right: 10px;
-}
 
 .auth-right {
   width: auto;
-  margin: 20px;
+  margin: 50px;
   padding: 35px 42px;
   align-self: stretch;
   border: 1px solid rgba(255, 255, 255, 0.62);
   border-radius: 16px;
-  background: #fff;
+  background: #f1eeee;
   box-shadow: 0 12px 35px rgba(15, 20, 25, 0.12);
   animation: auth-card-enter 700ms cubic-bezier(0.2, 0.75, 0.3, 1) 100ms both;
 }
@@ -979,7 +935,8 @@ body {
   border: none;
   outline: none;
   padding: 10px;
-  font-size: 13px;
+  font-size: 13px; 
+     background:#f1eeee;
 }
 
 .input-group-custom input::placeholder {
@@ -1625,7 +1582,7 @@ a {
   overflow: hidden;
   display: flex;
   align-items: center;
-  background: linear-gradient(110deg, #fff0e7, #ffdfc9, #ffb36d);
+  background:#d5d8d2;
   margin: 0 auto 25px;
 }
 
@@ -5117,13 +5074,7 @@ a {
   min-height: 350px;
   padding: 18px 0;
   border-radius: 0;
-  background: linear-gradient(
-    110deg,
-    #071a3b 0%,
-    #102958 55%,
-    #f77700 55%,
-    #ff8a00 100%
-  );
+  background:#d5d8d2;
   text-align: left;
 }
 
@@ -8456,7 +8407,7 @@ a {
   border: 1.5px solid #e5e7eb;
   border-radius: 15px;
   cursor: pointer;
-  background: #fff;
+  background: #f1eeee;
   transition: all 0.3s ease;
 }
 

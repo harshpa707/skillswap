@@ -193,11 +193,7 @@ function HeroSection({ studentMode = false, teacherMode = false }) {
                 studentMode ? " student-hero-image" : ""
               }`}
             >
-              <img
-                src={content.home_hero_image || studentHero}
-                alt="SkillSwap student learning and sharing skills"
-                className="hero-image"
-              />
+            
             </div>
           )}
 
